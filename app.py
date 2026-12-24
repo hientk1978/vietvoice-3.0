@@ -4,7 +4,6 @@ import hashlib
 import secrets
 import time
 from pathlib import Path
-import edge_tts
 from fastapi import FastAPI, HTTPException, UploadFile, File, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -13,6 +12,7 @@ from pydantic import BaseModel, Field
 from core.document_service import DocumentProcessingError, extract_document_text
 from core.reading_normalizer import normalize_reading_text
 from core.text_processing import clean_text, normalize_pdf_text, safe_filename, split_text
+from core.proofreading import proofread
 
 BASE = Path(__file__).resolve().parent
 APP_VERSION = "3.0.0-alpha.3.4"
@@ -85,12 +85,13 @@ async def capabilities():
         "shared_services": [
             {"id": "document_extraction", "module": "core.document_service", "used_by": ["media_document_studio"]},
             {"id": "text_processing", "module": "core.text_processing", "used_by": ["media_document_studio", "vietvoice_studio"]},
+            {"id": "proofreading", "module": "core.proofreading", "used_by": ["media_document_studio"]},
             {"id": "reading_normalization", "module": "core.reading_normalizer", "used_by": ["vietvoice_studio"]},
         ],
         "workflow_tools": ["media_document_studio", "vietvoice_studio"],
         "media_document_studio": {"quality_gate": True, "editor_approval_required_for_handoff": True,
                                    "approval_scope": "in-memory, single-process preview; cleared on restart"},
-        "not_yet_implemented": ["ai_editorial_assistant", "live_stt", "file_stt", "ocr", "data_journalism"],
+        "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "ai_editorial_assistant", "live_stt", "file_stt", "ocr", "data_journalism"],
     }
 
 @app.post("/api/extract")
@@ -140,6 +141,11 @@ async def media_quality_check(req: TextRequest):
             "warnings": warnings,
             "scope_note": "Chỉ kiểm tra kỹ thuật theo quy tắc; chưa kiểm tra chính tả/ngữ pháp bằng AI, chưa xác minh tên riêng, chức danh, địa danh, số liệu hoặc sự thật."}
 
+@app.post("/api/media/proofread")
+async def media_proofread(req: TextRequest):
+    """Conservative Vietnamese typo and punctuation suggestions; never auto-applies edits."""
+    return proofread(req.text)
+
 @app.post("/api/media/approve")
 async def media_approve(req: MediaApprovalRequest):
     if not req.editor_confirmed:
@@ -179,6 +185,7 @@ async def normalize_reading(req: TextRequest):
 
 @app.post("/api/tts")
 async def tts(req: TTSRequest):
+    import edge_tts
     text = clean_text(req.text)
     if not text:
         raise HTTPException(400, "Vui lòng nhập nội dung cần đọc.")

@@ -74,3 +74,8 @@ AI hỗ trợ, biên tập viên quyết định cuối cùng. Bản gốc khôn
 - JavaScript syntax check (Node.js): passed.
 - Kiểm thử API approval: từ chối khi chưa xác nhận; cho phép đúng nội dung đã duyệt; từ chối nếu nội dung thay đổi.
 - Edge TTS thực tế không được kiểm thử trong phiên build này do môi trường không có kết nối cài đặt gói; không coi đây là xác nhận dịch vụ TTS trực tuyến đang hoạt động.
+
+
+## Soát lỗi tiếng Việt thử nghiệm (Alpha 3.4.1)
+
+Đã bổ sung endpoint `/api/media/proofread` và nút “Soát lỗi chính tả”. Phiên bản này dùng bộ quy tắc có thể giải thích, phát hiện một số lỗi từ/cụm từ thường gặp, từ lặp liền nhau và khoảng trắng dấu câu. Gợi ý được hiển thị để biên tập viên chấp nhận từng mục; không tự sửa. Đây **chưa phải** bộ kiểm tra chính tả tiếng Việt toàn diện, chưa có từ điển đầy đủ, chưa kiểm tra ngữ pháp/ngữ nghĩa hoặc xác minh dữ kiện. Không đưa tài liệu hạn chế lên dịch vụ AI bên ngoài.
