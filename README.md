@@ -7,11 +7,16 @@ Alpha 3.1 giữ nguyên giao diện tổng thể Alpha 3 và nâng cấp riêng 
 ## Chức năng đang chạy được
 - Trang tổng quan và điều hướng 6 phân hệ.
 - Sổ tay phóng viên: tạo ghi chú trong phiên trình duyệt (không lưu bền vững).
-- Media & Document Studio: trích xuất PDF có lớp văn bản, DOCX, TXT; kiểm tra chữ ký/ cấu trúc tệp; sửa một số lỗi tách chữ PDF; giới hạn tài liệu 3 MB.
+- Media & Document Studio: trích xuất PDF có lớp văn bản bằng chế độ giữ bố cục; phục hồi đoạn và ngắt câu theo dấu câu; giữ tiêu đề/danh sách ở mức heuristic; DOCX, TXT; kiểm tra chữ ký/cấu trúc tệp; sửa một số lỗi tách chữ PDF; giới hạn tài liệu 3 MB. PDF scan/ảnh vẫn cần OCR.
 - Shared Core: làm sạch văn bản, trích xuất tài liệu, chuẩn hóa bản đọc.
 - VietVoice Studio: nhập trực tiếp hoặc tải TXT/DOCX/PDF (3 MB); làm sạch khoảng trắng; khôi phục lỗi tách chữ PDF; thống kê đoạn/câu; tách riêng bản gốc và bản đọc; chuẩn hóa chữ viết tắt, số liệu và đơn vị; cảnh báo chữ viết tắt chưa nhận diện; biên tập và duyệt bản đọc; chọn Nam Minh/Hoài My; điều chỉnh tốc độ, cao độ, âm lượng; preset Bản tin/Thuyết minh; tạo, nghe, dừng và tải MP3; lịch sử metadata cục bộ trên trình duyệt.
 - Data Journalism: đọc CSV và thống kê sơ bộ cục bộ trong trình duyệt.
 - Trang AI Newsroom, Trợ lý biên tập và Quản trị: giao diện/luồng thiết kế; các năng lực backend tương ứng chưa tích hợp.
+
+## Lưu ý về trích xuất PDF
+- PDF có lớp văn bản: ưu tiên trích xuất giữ bố cục, gom dòng bị xuống dòng do dàn trang, tách câu theo dấu câu và bảo toàn các đoạn/tiêu đề/danh sách ở mức quy tắc.
+- Kết quả phục hồi cấu trúc là tự động, có thể nhầm với tài liệu nhiều cột, bảng biểu, biểu mẫu, tiêu đề chân trang hoặc văn bản dùng dấu câu bất thường. Luôn đối chiếu PDF gốc.
+- PDF scan/ảnh không có lớp văn bản: chưa có OCR; hệ thống không được coi ảnh là văn bản đã trích xuất.
 
 ## Chưa triển khai – không được hiểu là đã hoạt động
 - Đăng nhập, Owner/Admin/Member, phân quyền thật, workspace nhiều người, audit log.

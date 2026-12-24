@@ -24,11 +24,24 @@ def extract_document_text(filename: str, data: bytes) -> str:
             raise DocumentProcessingError(415, "Phần mở rộng PDF không khớp chữ ký định dạng thực tế.")
         try:
             from pypdf import PdfReader
-            from .text_processing import normalize_pdf_text
-            reader = PdfReader(io.BytesIO(data), strict=True)
+            from .text_processing import format_pdf_layout_text, normalize_pdf_text
+            reader = PdfReader(io.BytesIO(data), strict=False)
             if reader.is_encrypted:
                 raise DocumentProcessingError(415, "PDF được mã hóa hoặc chặn trích xuất.")
-            return normalize_pdf_text("\n\n".join(page.extract_text() or "" for page in reader.pages))
+            pages = []
+            for page in reader.pages:
+                try:
+                    page_text = page.extract_text(extraction_mode="layout") or ""
+                except TypeError:  # compatibility with older pypdf APIs
+                    page_text = page.extract_text() or ""
+                pages.append(page_text)
+            raw_text = "\n\n\n".join(pages)
+            # Layout mode retains line geometry; rebuild paragraphs/sentences before
+            # the generic cleanup. Fall back to ordinary extraction if layout is empty.
+            formatted = format_pdf_layout_text(raw_text)
+            if not formatted.strip():
+                formatted = normalize_pdf_text("\n\n".join(page.extract_text() or "" for page in reader.pages))
+            return formatted
         except DocumentProcessingError:
             raise
         except Exception as exc:

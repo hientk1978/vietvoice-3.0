@@ -62,3 +62,28 @@ def test_extension_signature_mismatch_is_rejected():
         assert exc.status_code == 415
     else:
         raise AssertionError("Mismatched file signature should be rejected")
+
+
+def test_pdf_layout_rebuilds_paragraphs_and_sentence_breaks():
+    from core.text_processing import format_pdf_layout_text
+    raw = """CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
+Độc lập - Tự do - Hạnh phúc
+
+Ngày 24 tháng 12 năm 2026, cơ quan chức năng tổ chức hội nghị. Hội nghị tập trung
+đánh giá kết quả công tác trong năm. Các đại biểu tham dự đầy đủ.
+
+1. Nhiệm vụ trọng tâm
+Tiếp tục nâng cao hiệu quả công tác. Bảo đảm an ninh, trật tự trên địa bàn."""
+    got = format_pdf_layout_text(raw)
+    assert "\n\n" in got
+    assert "hội nghị.\nHội nghị" in got
+    assert "đầy đủ.\n\n1. Nhiệm vụ" in got
+    assert "hiệu quả công tác.\nBảo đảm" in got
+
+
+def test_pdf_sentence_split_protects_common_abbreviations():
+    from core.text_processing import format_pdf_layout_text
+    got = format_pdf_layout_text("PGS.TS. Nguyễn Văn A phát biểu. TP. Hà Nội triển khai kế hoạch.")
+    assert "PGS.TS. Nguyễn Văn A" in got
+    assert "TP. Hà Nội" in got
+    assert "phát biểu.\nTP." in got

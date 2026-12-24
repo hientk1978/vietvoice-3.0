@@ -86,8 +86,13 @@ async def extract(file: UploadFile = File(...)):
         raise HTTPException(422, "Không tìm thấy văn bản có thể trích xuất trong tệp.")
     if len(text) > MAX_CHARS:
         raise HTTPException(413, f"Nội dung vượt quá {MAX_CHARS:,} ký tự.")
+    paragraphs = [p for p in text.split("\n\n") if p.strip()]
+    sentences = [s for p in paragraphs for s in __import__("re").split(r"(?<=[.!?…])\n", p) if s.strip()]
     return {"filename": Path(file.filename or "document").name, "text": text,
-            "characters": len(text), "paragraphs": len([p for p in text.split("\n\n") if p.strip()])}
+            "characters": len(text), "paragraphs": len(paragraphs), "sentences": len(sentences),
+            "formatting": "paragraph-and-sentence-reconstruction" if Path(file.filename or "").suffix.lower() == ".pdf" else "document-paragraphs",
+            "warnings": ["Định dạng đoạn/câu được phục hồi tự động; cần đối chiếu PDF gốc trước khi sử dụng.",
+                         "PDF scan/ảnh cần OCR riêng; bản này chưa tự nhận dạng chữ trong ảnh."] if Path(file.filename or "").suffix.lower() == ".pdf" else []}
 
 @app.post("/api/repair")
 async def repair(req: TextRequest):
