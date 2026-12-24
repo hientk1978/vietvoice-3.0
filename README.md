@@ -1,19 +1,16 @@
-# VietVoice 3.0 – Alpha 1
+# VietVoice 3.0 Alpha 2
 
-Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số. Đây là bản khung thử nghiệm cá nhân, kế thừa TTS tiếng Việt và xử lý PDF từ VietVoice 2.1 PDF Fix.
+Bản thử nghiệm kế tiếp của VietVoice 3.0, giữ các năng lực TTS và trích xuất TXT/DOCX/PDF có lớp văn bản của Alpha 1; bổ sung bước chuẩn hóa bản đọc riêng và giao diện Media & Document Studio.
 
-## Có trong Alpha 1
-- TTS tiếng Việt qua Edge TTS, giữ hai giọng Nam Minh và Hoài My.
-- Nhập văn bản, tạo/nghe/tải MP3.
-- Trích xuất TXT, DOCX, PDF có văn bản.
-- Khôi phục một số lỗi tách âm tiết thường gặp khi trích xuất PDF.
-- Giới hạn tải tài liệu 3 MB/tệp; kiểm tra chữ ký PDF, DOCX và mã hóa UTF-8 của TXT.
-- Kiểm tra cấu trúc DOCX và giới hạn kích thước giải nén cơ bản.
-- Tắt các endpoint tài liệu API tự sinh; thêm một số HTTP security headers.
+## Điểm mới
+- Bản gốc và bản đọc TTS là hai vùng dữ liệu riêng; chuẩn hóa không ghi đè bản gốc.
+- API `POST /api/normalize-reading` trả về `reading_text` và danh sách `review_flags`.
+- Biên tập viên có thể sửa bản đọc và phải bấm **Duyệt bản đọc** trước khi TTS.
+- Quy tắc cơ bản: GD&ĐT, KH&CN, UBND, HĐND, PGS.TS, GS.TS, TS, ThS, CAND, TTXVN, giờ-phút, km, %, độ C.
+- Các chữ viết tắt chưa nhận diện được cảnh báo; không tự suy đoán.
+- Giữ TTS Edge với hai giọng Nam Minh và Hoài My; giữ endpoint `/api/extract`, `/api/repair`, `/api/tts`.
 
 ## Chạy cục bộ
-Yêu cầu Python 3.11.
-
 ```bash
 python -m venv .venv
 # Windows: .venv\\Scripts\\activate
@@ -21,27 +18,27 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn app:app --reload
 ```
-
 Mở `http://127.0.0.1:8000`.
 
-## Triển khai thử trên Render
-1. Tạo repository GitHub mới, ví dụ `vietvoice-3.0`.
-2. Upload toàn bộ nội dung thư mục `vietvoice-web` lên thư mục gốc repository.
-3. Tạo Web Service mới trên Render, kết nối repository này.
-4. Render nhận cấu hình từ `render.yaml`.
+## Kiểm thử nhanh
+```bash
+python -m compileall -q app.py
+python - <<'PY'
+from app import normalize_reading_text
+source = 'Bộ GD&ĐT phối hợp UBND lúc 7h30, quãng đường 15km, tăng 25%.'
+reading, flags = normalize_reading_text(source)
+assert source == 'Bộ GD&ĐT phối hợp UBND lúc 7h30, quãng đường 15km, tăng 25%.'
+assert 'Bộ Giáo dục và Đào tạo' in reading
+assert 'Ủy ban nhân dân' in reading
+assert '7 giờ 30 phút' in reading
+assert '15 ki-lô-mét' in reading
+assert '25 phần trăm' in reading
+print(reading, flags)
+PY
+```
 
-Không kết nối repository này với dịch vụ VietVoice 2.0 đang chạy.
-
-## Cảnh báo dữ liệu và giới hạn Alpha
-- TTS dùng Edge TTS trực tuyến: văn bản gửi tới dịch vụ bên ngoài để tổng hợp giọng. Không nhập thông tin mật, tài liệu nghiệp vụ hoặc dữ liệu thuộc phạm vi hạn chế.
-- Đây chưa phải bản triển khai cho nhóm/tòa soạn. Chưa có đăng nhập, phân quyền, giới hạn tốc độ bền vững, workspace, audit log hoặc kho MP3 cloud.
-- Không mở dịch vụ công khai cho nhiều người dùng trước khi hoàn thành xác thực, rate limiting, kiểm soát chi phí, kiểm thử bảo mật và đánh giá luồng dữ liệu.
-- Tệp tải lên chỉ được xử lý trong request; ứng dụng không phải kho lưu trữ tệp gốc.
-- Giới hạn hiện tại: TXT/DOCX/PDF tối đa 3 MB mỗi tệp. PDF scan cần OCR; chưa có OCR trong Alpha 1.
-- Mẫu giọng và danh sách voice hiện giữ nguyên từ bản 2.1; chưa hỗ trợ tải lên hoặc tạo giọng mới.
-
-## Nguyên tắc phát triển
-- Giữ nguyên VietVoice 2.0; 3.0 triển khai ở repository và dịch vụ riêng.
-- Bản gốc người dùng tự lưu; không dựa vào browser cache.
-- AI hỗ trợ, biên tập viên quyết định cuối cùng.
-- Bảo mật, độ chính xác và độ ổn định quan trọng hơn số lượng tính năng.
+## Giới hạn và bảo mật
+- Alpha 2 vẫn dùng Edge TTS trực tuyến; nội dung gửi tới dịch vụ Microsoft. Tuyệt đối không dùng với tài liệu mật, tài liệu nghiệp vụ hoặc thông tin thuộc phạm vi hạn chế.
+- Chưa có OCR cho PDF scan/ảnh; chưa có STT, đăng nhập, phân quyền, lưu trữ MP3 cloud, nhật ký kiểm toán hoặc giới hạn tần suất bền vững.
+- Đây là bản thử nghiệm cá nhân, chưa sẵn sàng triển khai cho nhóm/phòng toà soạn hoặc dữ liệu nhạy cảm.
+- Quy tắc chuẩn hóa là gợi ý; người biên tập phải kiểm tra tên riêng, chức danh, ngữ cảnh và duyệt bản đọc trước khi tạo âm thanh.
