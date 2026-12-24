@@ -1,10 +1,10 @@
-# VietVoice 3.0 – Alpha 3.3 · VietVoice Studio Upgrade
+# VietVoice 3.0 – Alpha 3.4 · VietVoice Studio Upgrade
 
 **Định vị:** Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số.
 
-Alpha 3.3 giữ nguyên giao diện tổng thể Alpha 3 và nâng cấp riêng VietVoice Studio theo hướng kế thừa đầy đủ trải nghiệm TTS của VietVoice 2.1, đồng thời kết nối bộ chuẩn hóa bản đọc của Shared Core.
+Alpha 3.4 giữ nguyên giao diện tổng thể Alpha 3 và nâng cấp riêng VietVoice Studio theo hướng kế thừa đầy đủ trải nghiệm TTS của VietVoice 2.1, đồng thời kết nối bộ chuẩn hóa bản đọc của Shared Core.
 
-## Alpha 3.3 – Media & Document Studio: Clean Gate
+## Alpha 3.4 – Media & Document Studio: quy trình 4 giai đoạn
 
 Nguyên tắc bắt buộc: **SẠCH TRƯỚC – CHUYỂN GIAO SAU**. Media & Document Studio là cổng kiểm soát chất lượng đầu vào. Không chuyển bản trích xuất hoặc bản nháp chưa được biên tập viên xác nhận sang VietVoice Studio / Trợ lý biên tập.
 
@@ -67,7 +67,7 @@ Mở `http://127.0.0.1:8000`.
 ## Nguyên tắc sản phẩm
 AI hỗ trợ, biên tập viên quyết định cuối cùng. Bản gốc không bị ghi đè. Chỉ bản đọc đã duyệt mới được đưa vào TTS.
 
-## Kiểm thử Alpha 3.3
+## Kiểm thử Alpha 3.4
 
 - 14/14 unit/API tests passed trong môi trường kiểm thử ngoại tuyến.
 - Python compile check: passed.
