@@ -87,3 +87,44 @@ def test_pdf_sentence_split_protects_common_abbreviations():
     assert "PGS.TS. Nguyễn Văn A" in got
     assert "TP. Hà Nội" in got
     assert "phát biểu.\nTP." in got
+
+
+def test_media_quality_check_flags_replacement_character_and_duplicate_paragraph():
+    from fastapi.testclient import TestClient
+    from app import app
+    client = TestClient(app)
+    text = "Đoạn thứ nhất.\n\nĐoạn thứ nhất.\n\nLỗi ký tự �"
+    response = client.post('/api/media/quality-check', json={'text': text})
+    assert response.status_code == 200
+    codes = {item['code'] for item in response.json()['warnings']}
+    assert 'replacement_character' in codes
+    assert 'duplicate_paragraph' in codes
+
+
+def test_media_handoff_requires_approval_and_exact_approved_text():
+    from fastapi.testclient import TestClient
+    from app import app
+    client = TestClient(app)
+    text = 'Bản tư liệu đã được biên tập viên kiểm tra.'
+    denied = client.post('/api/media/verify-handoff', json={'text': text, 'approval_token': 'not-a-valid-token-at-all'})
+    assert denied.status_code == 403
+    approved = client.post('/api/media/approve', json={
+        'text': text, 'source_text': 'Bản trích xuất ban đầu.',
+        'source_name': 'test.txt', 'editor_confirmed': True
+    })
+    assert approved.status_code == 200
+    token = approved.json()['approval_token']
+    accepted = client.post('/api/media/verify-handoff', json={'text': text, 'approval_token': token})
+    assert accepted.status_code == 200 and accepted.json()['authorized'] is True
+    changed = client.post('/api/media/verify-handoff', json={'text': text + ' Thay đổi.', 'approval_token': token})
+    assert changed.status_code == 403
+
+
+def test_media_approval_rejects_without_editor_confirmation():
+    from fastapi.testclient import TestClient
+    from app import app
+    client = TestClient(app)
+    response = client.post('/api/media/approve', json={
+        'text': 'Bản sạch.', 'source_text': 'Bản gốc.', 'editor_confirmed': False
+    })
+    assert response.status_code == 400

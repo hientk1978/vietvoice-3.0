@@ -1,5 +1,8 @@
 from __future__ import annotations
 import io
+import hashlib
+import secrets
+import time
 from pathlib import Path
 import edge_tts
 from fastapi import FastAPI, HTTPException, UploadFile, File, Request
@@ -12,10 +15,13 @@ from core.reading_normalizer import normalize_reading_text
 from core.text_processing import clean_text, normalize_pdf_text, safe_filename, split_text
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.1"
+APP_VERSION = "3.0.0-alpha.3.3"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
+MEDIA_APPROVALS: dict[str, dict] = {}
+APPROVAL_TTL_SECONDS = 8 * 60 * 60
+
 app = FastAPI(title="VietVoice 3.0", version=APP_VERSION, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
 
@@ -32,6 +38,16 @@ async def security_headers(request: Request, call_next):
 
 class TextRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
+
+class MediaApprovalRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_CHARS)
+    source_text: str = Field(min_length=1, max_length=MAX_CHARS)
+    source_name: str = Field(default="Tư liệu nhập trực tiếp", max_length=240)
+    editor_confirmed: bool = False
+
+class MediaVerifyRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_CHARS)
+    approval_token: str = Field(min_length=20, max_length=100)
 
 class TTSRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
@@ -59,7 +75,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.1"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.3-clean-gate"}
 
 @app.get("/api/capabilities")
 async def capabilities():
@@ -72,6 +88,8 @@ async def capabilities():
             {"id": "reading_normalization", "module": "core.reading_normalizer", "used_by": ["vietvoice_studio"]},
         ],
         "workflow_tools": ["media_document_studio", "vietvoice_studio"],
+        "media_document_studio": {"quality_gate": True, "editor_approval_required_for_handoff": True,
+                                   "approval_scope": "in-memory, single-process preview; cleared on restart"},
         "not_yet_implemented": ["ai_editorial_assistant", "live_stt", "file_stt", "ocr", "data_journalism"],
     }
 
@@ -93,6 +111,61 @@ async def extract(file: UploadFile = File(...)):
             "formatting": "paragraph-and-sentence-reconstruction" if Path(file.filename or "").suffix.lower() == ".pdf" else "document-paragraphs",
             "warnings": ["Định dạng đoạn/câu được phục hồi tự động; cần đối chiếu PDF gốc trước khi sử dụng.",
                          "PDF scan/ảnh cần OCR riêng; bản này chưa tự nhận dạng chữ trong ảnh."] if Path(file.filename or "").suffix.lower() == ".pdf" else []}
+
+
+@app.post("/api/media/quality-check")
+async def media_quality_check(req: TextRequest):
+    """Deterministic technical checks only; this is not AI proofreading or fact verification."""
+    import re
+    text = req.text
+    warnings = []
+    if "\ufffd" in text:
+        warnings.append({"code": "replacement_character", "level": "high", "message": "Có ký tự thay thế �; cần đối chiếu nguồn gốc."})
+    if re.search(r"\n{3,}", text):
+        warnings.append({"code": "excessive_blank_lines", "level": "medium", "message": "Có nhiều dòng trống liên tiếp; cần kiểm tra cấu trúc đoạn."})
+    if re.search(r" {3,}", text):
+        warnings.append({"code": "multiple_spaces", "level": "low", "message": "Có khoảng trắng lặp."})
+    paragraphs = [x.strip() for x in re.split(r"\n\s*\n", text) if x.strip()]
+    seen, duplicates = set(), 0
+    for para in paragraphs:
+        key = re.sub(r"\s+", " ", para).casefold()
+        if key in seen: duplicates += 1
+        seen.add(key)
+    if duplicates:
+        warnings.append({"code": "duplicate_paragraph", "level": "medium", "message": f"Phát hiện {duplicates} đoạn trùng hoàn toàn; cần xác minh."})
+    if not re.search(r"[.!?…]$", text.strip()):
+        warnings.append({"code": "ending_punctuation", "level": "low", "message": "Văn bản chưa kết thúc bằng dấu câu; có thể là chủ ý."})
+    return {"characters": len(text), "paragraphs": len(paragraphs),
+            "sentences_estimate": len([x for x in re.split(r"(?<=[.!?…])\s+", text) if x.strip()]),
+            "warnings": warnings,
+            "scope_note": "Chỉ kiểm tra kỹ thuật theo quy tắc; chưa kiểm tra chính tả/ngữ pháp bằng AI, chưa xác minh tên riêng, chức danh, địa danh, số liệu hoặc sự thật."}
+
+@app.post("/api/media/approve")
+async def media_approve(req: MediaApprovalRequest):
+    if not req.editor_confirmed:
+        raise HTTPException(400, "Biên tập viên phải xác nhận đã đối chiếu và kiểm tra tư liệu.")
+    if not req.text.strip() or not req.source_text.strip():
+        raise HTTPException(400, "Thiếu văn bản gốc hoặc bản chỉnh lý.")
+    token = secrets.token_urlsafe(32)
+    digest = hashlib.sha256(req.text.encode("utf-8")).hexdigest()
+    now = time.time()
+    MEDIA_APPROVALS[token] = {"digest": digest, "source_digest": hashlib.sha256(req.source_text.encode("utf-8")).hexdigest(),
+                              "source_name": req.source_name, "approved_at": now, "expires_at": now + APPROVAL_TTL_SECONDS}
+    # Opportunistic cleanup of expired approvals.
+    for key in list(MEDIA_APPROVALS):
+        if MEDIA_APPROVALS[key]["expires_at"] < now:
+            MEDIA_APPROVALS.pop(key, None)
+    return {"approval_token": token, "approved_at": int(now), "expires_in_seconds": APPROVAL_TTL_SECONDS,
+            "source_name": req.source_name, "text_sha256": digest}
+
+@app.post("/api/media/verify-handoff")
+async def media_verify_handoff(req: MediaVerifyRequest):
+    record = MEDIA_APPROVALS.get(req.approval_token)
+    digest = hashlib.sha256(req.text.encode("utf-8")).hexdigest()
+    if not record or record["expires_at"] < time.time() or not secrets.compare_digest(record["digest"], digest):
+        raise HTTPException(403, "Bản tư liệu chưa được phê duyệt, đã hết hạn hoặc đã thay đổi. Hãy quay lại Media & Document Studio để kiểm tra và duyệt lại.")
+    return {"authorized": True, "source_name": record["source_name"], "approved_at": int(record["approved_at"]),
+            "expires_in_seconds": max(0, int(record["expires_at"] - time.time()))}
 
 @app.post("/api/repair")
 async def repair(req: TextRequest):
