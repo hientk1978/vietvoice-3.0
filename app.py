@@ -12,7 +12,7 @@ from core.reading_normalizer import normalize_reading_text
 from core.text_processing import clean_text, normalize_pdf_text, safe_filename, split_text
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3"
+APP_VERSION = "3.0.0-alpha.3.1"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -59,7 +59,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.1"}
 
 @app.get("/api/capabilities")
 async def capabilities():

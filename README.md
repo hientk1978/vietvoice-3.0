@@ -1,15 +1,15 @@
-# VietVoice 3.0 – Alpha 3 UI
+# VietVoice 3.0 – Alpha 3.1 · VietVoice Studio Upgrade
 
 **Định vị:** Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số.
 
-Alpha 3 làm mới trải nghiệm theo 6 phân hệ trong Đề án thiết kế 1.1. Bản này kế thừa các dịch vụ lõi đã có ở Alpha 2 Shared Core và bổ sung giao diện điều hướng/tác nghiệp thống nhất.
+Alpha 3.1 giữ nguyên giao diện tổng thể Alpha 3 và nâng cấp riêng VietVoice Studio theo hướng kế thừa đầy đủ trải nghiệm TTS của VietVoice 2.1, đồng thời kết nối bộ chuẩn hóa bản đọc của Shared Core.
 
 ## Chức năng đang chạy được
 - Trang tổng quan và điều hướng 6 phân hệ.
 - Sổ tay phóng viên: tạo ghi chú trong phiên trình duyệt (không lưu bền vững).
 - Media & Document Studio: trích xuất PDF có lớp văn bản, DOCX, TXT; kiểm tra chữ ký/ cấu trúc tệp; sửa một số lỗi tách chữ PDF; giới hạn tài liệu 3 MB.
 - Shared Core: làm sạch văn bản, trích xuất tài liệu, chuẩn hóa bản đọc.
-- VietVoice Studio: tách văn bản gốc và bản đọc; gợi ý chuẩn hóa; cảnh báo chữ viết tắt chưa nhận diện; duyệt bản đọc trong phiên; tạo MP3 với Nam Minh/Hoài My qua Edge TTS.
+- VietVoice Studio: nhập trực tiếp hoặc tải TXT/DOCX/PDF (3 MB); làm sạch khoảng trắng; khôi phục lỗi tách chữ PDF; thống kê đoạn/câu; tách riêng bản gốc và bản đọc; chuẩn hóa chữ viết tắt, số liệu và đơn vị; cảnh báo chữ viết tắt chưa nhận diện; biên tập và duyệt bản đọc; chọn Nam Minh/Hoài My; điều chỉnh tốc độ, cao độ, âm lượng; preset Bản tin/Thuyết minh; tạo, nghe, dừng và tải MP3; lịch sử metadata cục bộ trên trình duyệt.
 - Data Journalism: đọc CSV và thống kê sơ bộ cục bộ trong trình duyệt.
 - Trang AI Newsroom, Trợ lý biên tập và Quản trị: giao diện/luồng thiết kế; các năng lực backend tương ứng chưa tích hợp.
 
@@ -19,7 +19,7 @@ Alpha 3 làm mới trải nghiệm theo 6 phân hệ trong Đề án thiết k�
 - OCR ảnh/PDF scan/chữ viết tay; Live STT; File STT; trích xuất URL/Google Drive.
 - AI Newsroom cộng tác, phân công và giám sát nguồn.
 - Phân tích Excel nâng cao, làm sạch dữ liệu, biểu đồ và phát hiện xu hướng.
-- Cloud MP3 library, cảnh báo hạn 3 ngày/1 ngày, tự xóa sau 30 ngày.
+- Cloud MP3 library, cảnh báo hạn 3 ngày/1 ngày, tự xóa sau 30 ngày. Lịch sử hiện tại chỉ lưu metadata trên trình duyệt; không lưu MP3 hoặc cung cấp phát lại lịch sử sau khi tải lại trang.
 - Lưu trữ cloud tư liệu, đồng bộ và phân quyền truy cập.
 
 ## Cài đặt
@@ -40,6 +40,8 @@ Mở `http://127.0.0.1:8000`.
 ## Bảo mật và dữ liệu
 - Không đưa tài liệu nghiệp vụ, thông tin mật/nhạy cảm/thuộc phạm vi hạn chế lên dịch vụ AI/OCR/STT công cộng.
 - Edge TTS gửi văn bản đọc tới dịch vụ trực tuyến của Microsoft. Chỉ dùng văn bản được phép gửi ra ngoài.
+- File tải trong VietVoice Studio dùng chung API trích xuất tài liệu, giới hạn 3 MB; PDF scan/ảnh chưa được OCR không thể trích xuất.
+- Trạng thái duyệt bản đọc chỉ có hiệu lực trong phiên hiện tại; mọi chỉnh sửa bản đọc sẽ hủy duyệt và khóa nút tạo MP3 cho đến khi duyệt lại.
 - Sổ tay phiên hiện tại không lưu bền vững; dữ liệu nhập trên trang có thể còn trong bộ nhớ trình duyệt cho đến khi đóng/tải lại trang.
 - Alpha 3 chưa có xác thực, rate limit bền vững, phân quyền, kho lưu trữ riêng tư hoặc audit log; chưa phù hợp triển khai cho nhóm/tòa soạn với dữ liệu nội bộ.
 - Người dùng cần giữ bản gốc của mọi tư liệu.
