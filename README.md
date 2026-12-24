@@ -1,16 +1,41 @@
-# VietVoice 3.0 Alpha 2
+# VietVoice 3.0 Alpha 2 – Shared Core build
 
-Bản thử nghiệm kế tiếp của VietVoice 3.0, giữ các năng lực TTS và trích xuất TXT/DOCX/PDF có lớp văn bản của Alpha 1; bổ sung bước chuẩn hóa bản đọc riêng và giao diện Media & Document Studio.
+**Định vị:** Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số.
 
-## Điểm mới
-- Bản gốc và bản đọc TTS là hai vùng dữ liệu riêng; chuẩn hóa không ghi đè bản gốc.
-- API `POST /api/normalize-reading` trả về `reading_text` và danh sách `review_flags`.
-- Biên tập viên có thể sửa bản đọc và phải bấm **Duyệt bản đọc** trước khi TTS.
-- Quy tắc cơ bản: GD&ĐT, KH&CN, UBND, HĐND, PGS.TS, GS.TS, TS, ThS, CAND, TTXVN, giờ-phút, km, %, độ C.
-- Các chữ viết tắt chưa nhận diện được cảnh báo; không tự suy đoán.
-- Giữ TTS Edge với hai giọng Nam Minh và Hoài My; giữ endpoint `/api/extract`, `/api/repair`, `/api/tts`.
+Bản build này tiếp tục Alpha 2, giữ luồng Media & Document Studio → tạo bản đọc đề xuất → biên tập viên duyệt → VietVoice Studio tạo MP3. Điểm kỹ thuật mới là tách các năng lực dùng chung khỏi giao diện và luồng nghiệp vụ, tạo nền để các công cụ khác gọi lại cùng một dịch vụ.
 
-## Chạy cục bộ
+## 1. Cấu trúc mã nguồn
+
+```text
+app.py                         # API và điều phối workflow
+core/
+  document_service.py          # Trích xuất TXT/DOCX/PDF có lớp văn bản
+  reading_normalizer.py        # Chuẩn hóa bản đọc TTS
+  text_processing.py           # Làm sạch, sửa lỗi tách chữ, chia đoạn, tên tệp
+static/index.html              # Giao diện Alpha 2
+ tests/
+  test_shared_core.py           # Kiểm thử các dịch vụ lõi
+```
+
+## 2. Nguyên tắc kiến trúc
+
+- Một năng lực dùng chung được triển khai tại một đầu mối trong `core/`.
+- Công cụ nghiệp vụ gọi dịch vụ lõi qua API hoặc lớp dịch vụ; không sao chép lại thuật toán.
+- Dữ liệu nguồn và bản đọc TTS tách biệt; chuẩn hóa không ghi đè bản gốc.
+- Dịch vụ lõi không phụ thuộc giao diện, để có thể tái sử dụng trong AI Editorial Assistant, Data Journalism Assistant và các công cụ khác khi triển khai.
+- `GET /api/capabilities` công bố danh mục năng lực và trạng thái triển khai hiện tại.
+
+## 3. API hiện có
+
+- `GET /health` – trạng thái ứng dụng.
+- `GET /api/capabilities` – danh mục năng lực dùng chung và công cụ nghiệp vụ.
+- `POST /api/extract` – trích xuất TXT/DOCX/PDF có lớp văn bản.
+- `POST /api/repair` – khôi phục một số lỗi tách chữ khi trích xuất PDF.
+- `POST /api/normalize-reading` – tạo bản đọc đề xuất và cảnh báo chữ viết tắt chưa nhận diện.
+- `POST /api/tts` – tổng hợp MP3 bằng Edge TTS.
+
+## 4. Chạy cục bộ
+
 ```bash
 python -m venv .venv
 # Windows: .venv\\Scripts\\activate
@@ -18,27 +43,29 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn app:app --reload
 ```
+
 Mở `http://127.0.0.1:8000`.
 
-## Kiểm thử nhanh
+## 5. Kiểm thử
+
 ```bash
-python -m compileall -q app.py
-python - <<'PY'
-from app import normalize_reading_text
-source = 'Bộ GD&ĐT phối hợp UBND lúc 7h30, quãng đường 15km, tăng 25%.'
-reading, flags = normalize_reading_text(source)
-assert source == 'Bộ GD&ĐT phối hợp UBND lúc 7h30, quãng đường 15km, tăng 25%.'
-assert 'Bộ Giáo dục và Đào tạo' in reading
-assert 'Ủy ban nhân dân' in reading
-assert '7 giờ 30 phút' in reading
-assert '15 ki-lô-mét' in reading
-assert '25 phần trăm' in reading
-print(reading, flags)
-PY
+python -m compileall -q app.py core tests
+python -m pytest -q
 ```
 
-## Giới hạn và bảo mật
-- Alpha 2 vẫn dùng Edge TTS trực tuyến; nội dung gửi tới dịch vụ Microsoft. Tuyệt đối không dùng với tài liệu mật, tài liệu nghiệp vụ hoặc thông tin thuộc phạm vi hạn chế.
-- Chưa có OCR cho PDF scan/ảnh; chưa có STT, đăng nhập, phân quyền, lưu trữ MP3 cloud, nhật ký kiểm toán hoặc giới hạn tần suất bền vững.
-- Đây là bản thử nghiệm cá nhân, chưa sẵn sàng triển khai cho nhóm/phòng toà soạn hoặc dữ liệu nhạy cảm.
-- Quy tắc chuẩn hóa là gợi ý; người biên tập phải kiểm tra tên riêng, chức danh, ngữ cảnh và duyệt bản đọc trước khi tạo âm thanh.
+## 6. Phạm vi chưa triển khai
+
+Các mục sau vẫn là định hướng trong Đề án 1.1, chưa được coi là đã có trong bản build này: AI Editorial Assistant đầy đủ; kiểm tra chính tả/ngữ pháp theo ngữ cảnh; OCR ảnh/PDF scan; STT trực tiếp và STT tệp; Data Journalism Assistant; đăng nhập, phân quyền nhóm, nhật ký kiểm toán và thư viện MP3 cloud.
+
+## 7. Bảo mật và giới hạn
+
+- Giới hạn tệp đầu vào hiện tại: 3 MB/tệp; giới hạn văn bản: 120.000 ký tự.
+- Kiểm tra chữ ký PDF/DOCX và cấu trúc DOCX; giới hạn kích thước giải nén DOCX.
+- Alpha 2 vẫn sử dụng Edge TTS trực tuyến; nội dung gửi tới dịch vụ Microsoft. **Không đưa tài liệu mật, tài liệu nghiệp vụ hoặc thông tin thuộc phạm vi hạn chế lên hệ thống/dịch vụ trực tuyến.**
+- Chưa có xác thực người dùng và giới hạn tần suất bền vững; chỉ dùng thử cá nhân, không triển khai cho nhóm/tòa soạn hoặc dữ liệu nhạy cảm.
+- PDF scan/ảnh chưa được OCR; chỉ trích xuất PDF có lớp văn bản.
+- Quy tắc chuẩn hóa là gợi ý; biên tập viên phải rà soát và duyệt bản đọc trước khi tạo âm thanh.
+
+## 8. Phiên bản
+
+`3.0.0-alpha.2-core` – Tách lớp dịch vụ lõi dùng chung, giữ các API và luồng Alpha 2 hiện có.
