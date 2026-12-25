@@ -19,3 +19,16 @@ def test_focus_mode_keeps_working_stage_visible():
     assert 'id="mediaStageWork"' in HTML
     assert "#mediaStageIntake" in HTML and "#mediaStageApproval" in HTML and "#mediaStageHandoff" in HTML
     assert "#mediaStageWork" not in HTML.split("body.editor-focus", 1)[1].split("@media", 1)[0]
+
+def test_manual_editorial_scope_is_explicit_and_ai_buttons_are_not_exposed():
+    assert "Biên tập thủ công – do biên tập viên thực hiện" in HTML
+    assert 'onclick="runVietnameseProofread()"' not in HTML
+    assert 'onclick="runAIEditorialReview()"' not in HTML
+    assert "chưa cung cấp AI proofreading đạt yêu cầu" in HTML
+
+def test_tts_can_use_editor_prepared_text_without_auto_normalization():
+    assert 'onclick="useSourceAsReading()"' in HTML
+    assert "function useSourceAsReading()" in HTML
+    assert "không tự mở rộng chữ viết tắt hoặc thay đổi nội dung" in HTML
+    assert 'id="voice"' in HTML
+    assert "vi-VN-NamMinhNeural" in HTML and "vi-VN-HoaiMyNeural" in HTML

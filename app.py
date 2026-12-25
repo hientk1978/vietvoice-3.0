@@ -17,7 +17,7 @@ from core.ai_review import ai_review, AIReviewUnavailable
 import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.6"
+APP_VERSION = "3.0.0-alpha.3.7"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -81,7 +81,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.6-newsroom-editorial-desk"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.7-editorial-manual-tts-standardized"}
 
 @app.get("/api/capabilities")
 async def capabilities():
@@ -95,11 +95,15 @@ async def capabilities():
             {"id": "reading_normalization", "module": "core.reading_normalizer", "used_by": ["vietvoice_studio"]},
         ],
         "workflow_tools": ["media_document_studio", "vietvoice_studio"],
+        "current_primary_workflow": "editor_prepares_text_then_vietvoice_tts",
+        "tts_voices": ["vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"],
+        "tts_provider": "Edge TTS (online; text is sent to Microsoft service)",
         "media_document_studio": {"quality_gate": True, "editor_approval_required_for_handoff": True,
                                    "approval_scope": "in-memory, single-process preview; cleared on restart"},
         "proofreading": {"local_rule_engine": True, "optional_ai_review": True,
                          "ai_requires_operator_configuration": True,
-                         "full_vietnamese_dictionary_spellcheck": False},
+                         "full_vietnamese_dictionary_spellcheck": False,
+                         "recommended_current_process": "manual_editorial_review_then_tts"},
         "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "full_ai_editorial_workflow", "live_stt", "file_stt", "ocr", "data_journalism"],
     }
 
@@ -209,12 +213,15 @@ async def normalize_reading(req: TextRequest):
 
 @app.post("/api/tts")
 async def tts(req: TTSRequest):
-    import edge_tts
     text = clean_text(req.text)
     if not text:
         raise HTTPException(400, "Vui lòng nhập nội dung cần đọc.")
     if req.voice not in VOICES:
         raise HTTPException(400, "Giọng đọc không hợp lệ.")
+    try:
+        import edge_tts
+    except ImportError as exc:
+        raise HTTPException(503, "Thiếu thư viện tổng hợp giọng đọc trên máy chủ. Hãy cài đặt requirements.txt.") from exc
     chunks = split_text(text)
     output = io.BytesIO()
     try:
