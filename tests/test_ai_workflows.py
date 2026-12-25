@@ -96,3 +96,26 @@ def test_newsroom_execute_generic_task_returns_work_product(monkeypatch):
     result = ai_workflows.newsroom_execute_task('Đề tài A', '', 'Xây dựng câu hỏi xác minh', '', '', [], 'public')
     assert result['artifact_type'] == 'text_work_product'
     assert 'Nguồn thông tin' in result['content']
+
+
+def test_infographic_renderer_has_editorial_hierarchy_and_action_steps():
+    from xml.etree import ElementTree as ET
+    svg = ai_workflows.build_infographic_svg(
+        'Nhận diện dấu hiệu lừa đảo', 'Nhận biết sớm để tự bảo vệ',
+        [{'heading':'Thúc ép chuyển tiền','body':'Tạo áp lực khẩn cấp và yêu cầu chuyển tiền ngay.'},
+         {'heading':'Yêu cầu mã OTP','body':'Đề nghị cung cấp mã xác thực hoặc mật khẩu.'},
+         {'heading':'Giả danh cơ quan','body':'Tự xưng cơ quan chức năng và yêu cầu làm theo.'},
+         {'heading':'Gửi liên kết lạ','body':'Yêu cầu đăng nhập hoặc tải tệp không rõ nguồn gốc.'}],
+        'Dừng lại và xác minh độc lập trước khi thực hiện giao dịch.')
+    ET.fromstring(svg)
+    assert 'NHỮNG DẤU HIỆU CẦN NHẬN BIẾT' in svg
+    assert '01 · DỪNG LẠI' in svg and '02 · TỰ XÁC MINH' in svg and '03 · TRÌNH BÁO' in svg
+    assert 'Nhận diện dấu hiệu lừa đảo' in svg
+    assert '<g transform="translate(' in svg
+
+
+def test_infographic_renderer_escapes_untrusted_text():
+    svg = ai_workflows.build_infographic_svg('<script>alert(1)</script>', 'Phụ đề',
+        [{'heading':'Dấu hiệu & cảnh báo','body':'Nội dung <không an toàn> cần escape.'}], 'Thông điệp')
+    assert '<script>' not in svg
+    assert '&lt;script&gt;' in svg

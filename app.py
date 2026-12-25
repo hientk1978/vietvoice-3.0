@@ -18,7 +18,7 @@ from core.ai_workflows import ai_config, newsroom_assist, newsroom_product_draft
 import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.12.3"
+APP_VERSION = "3.0.0-alpha.3.12.4"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -122,7 +122,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.12.3-task-execution"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.12.4-infographic-design"}
 
 @app.get("/api/capabilities")
 async def capabilities():

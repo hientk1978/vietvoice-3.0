@@ -1,8 +1,8 @@
-# VietVoice 3.0 – Alpha 3.12.3 · AI Newsroom & Editorial Assistant
+# VietVoice 3.0 – Alpha 3.12.4 · AI Newsroom, Editorial Assistant & Infographic
 
 **Định vị:** Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số.
 
-## Mục tiêu Alpha 3.12.3
+## Mục tiêu Alpha 3.12.4
 
 Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất, trong khi giữ nguyên VietVoice Studio và nguyên tắc **AI hỗ trợ – biên tập viên quyết định cuối cùng**.
 
@@ -11,7 +11,7 @@ Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất
 - Hai phân hệ sử dụng chung `core/ai_workflows.py`; không có hai cổng kết nối mô hình độc lập.
 - AI không tự tìm nguồn Internet, không xác minh sự thật độc lập, không tự phê duyệt và không ghi đè bản gốc.
 
-## Chức năng Alpha 3.12.3
+## Chức năng Alpha 3.12.4
 
 ### 1. AI Newsroom
 - Tạo, mở, cập nhật trạng thái và xóa hồ sơ đề tài.
@@ -177,4 +177,14 @@ Bản này sửa đúng điểm thiếu của nút **Triển khai kế hoạch**
 4. Xem sản phẩm hiển thị dưới nhiệm vụ; tải SVG nếu là infographic.
 5. Biên tập viên đối chiếu nguồn, chỉnh sửa và tự quyết định khi nào đánh dấu hoàn thành.
 
-Kiểm thử Alpha 3.12.3: `67 passed`; kiểm tra cú pháp Python và JavaScript đạt. Kiểm thử AI dùng mô hình giả lập trong test, không thay thế việc chạy thử Gemini thật sau khi deploy.
+Kiểm thử Alpha 3.12.4: `69 passed`; kiểm tra cú pháp Python và JavaScript đạt. Kiểm thử AI dùng mô hình giả lập trong test, không thay thế việc chạy thử Gemini thật sau khi deploy.
+
+
+## Alpha 3.12.4 – nâng cấp thiết kế infographic báo chí
+
+- Thay mẫu SVG dạng các thẻ chữ đơn giản bằng bố cục infographic dọc: tiêu đề phân cấp, vùng nguyên tắc nhận diện, lưới 2 cột, đánh số nhóm dấu hiệu, bảng hành động ba bước, bộ pictogram SVG theo nhóm dấu hiệu và chú thích biên tập.
+- Nội dung trong SVG được escape an toàn; văn bản dài được ngắt dòng, không phụ thuộc ảnh bên ngoài.
+- Prompt yêu cầu mỗi dấu hiệu có mô tả quan sát được và cách tự kiểm tra; hạn chế nội dung chung chung/lặp ý.
+- SVG vector có thể phóng to, tải xuống và tiếp tục chỉnh sửa; bổ sung xuất PNG ngay trên trình duyệt để dùng trên báo điện tử/mạng xã hội.
+- Kiểm thử bổ sung xác nhận cấu trúc XML, phân cấp thông tin, các bước hành động và escape nội dung.
+- Đây vẫn là bản thiết kế mẫu do AI tạo; biên tập viên phải đối chiếu nguồn và duyệt trước khi phát hành.

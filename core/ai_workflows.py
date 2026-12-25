@@ -159,53 +159,154 @@ def newsroom_product_draft(topic: str, objective: str, plan: dict[str, Any], con
 
 
 
-def _svg_text_lines(text: str, max_chars: int = 30) -> list[str]:
-    words = _bounded(text, 500).split()
+def _svg_text_lines(text: str, max_chars: int = 42) -> list[str]:
+    """Wrap Vietnamese copy into predictable SVG text lines."""
+    words = _bounded(text, 700).split()
     lines, current = [], ''
     for word in words:
         candidate = (current + ' ' + word).strip()
         if len(candidate) > max_chars and current:
-            lines.append(current); current = word
+            lines.append(current)
+            current = word
         else:
             current = candidate
-    if current: lines.append(current)
-    return lines[:4]
+    if current:
+        lines.append(current)
+    return lines[:5]
+
+
+def _infographic_icon_svg(heading: str, cx: int, cy: int, accent: str) -> str:
+    """Small self-contained pictogram selected from the section heading."""
+    h = heading.casefold()
+    if any(k in h for k in ('otp', 'mật khẩu', 'xác thực')):
+        drawing = '<rect x="-17" y="-25" width="34" height="50" rx="6"/><path d="M-8 -15 H8 M-8 12 H8"/><circle cx="0" cy="19" r="2" fill="{a}" stroke="none"/>'
+    elif any(k in h for k in ('giả danh', 'cơ quan', 'danh tính')):
+        drawing = '<path d="M0 -28 L22 -18 V2 C22 18 10 27 0 32 C-10 27 -22 18 -22 2 V-18 Z"/><path d="M-10 0 L-2 8 L12 -8"/>'
+    elif any(k in h for k in ('link', 'liên kết', 'đường dẫn', 'tệp')):
+        drawing = '<path d="M-8 -5 L-15 2 A11 11 0 0 0 1 18 L9 10 M8 5 L15 -2 A11 11 0 0 0 -1 -18 L-9 -10 M-9 9 L9 -9"/>'
+    elif any(k in h for k in ('ứng dụng', 'cài đặt', 'điều khiển', 'thiết bị')):
+        drawing = '<rect x="-19" y="-27" width="38" height="54" rx="6"/><path d="M-9 -17 H9 M-5 17 H5"/><path d="M8 -2 L23 11 L15 13 L12 22 Z" fill="{a}" stroke="{a}"/>'
+    elif any(k in h for k in ('trúng thưởng', 'quà', 'hoàn tiền')):
+        drawing = '<rect x="-23" y="-5" width="46" height="29" rx="3"/><path d="M-26 -14 H26 V-4 H-26 Z M0 -14 V24 M0 -14 C-22 -12 -19 -31 -8 -27 C-1 -25 0 -14 0 -14 M0 -14 C22 -12 19 -31 8 -27 C1 -25 0 -14 0 -14"/>'
+    else:
+        drawing = '<path d="M-23 -13 H23 V19 H-23 Z M-23 -13 L0 -25 L23 -13 M0 -25 V19 M-12 0 H12"/>'
+    return (f'<circle cx="{cx}" cy="{cy}" r="34" fill="{accent}" opacity=".12"/>'
+            f'<g transform="translate({cx} {cy})" fill="none" stroke="{accent}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">'
+            + drawing.replace('{a}', accent) + '</g>')
 
 
 def build_infographic_svg(title: str, subtitle: str, sections: list[dict[str, Any]], takeaway: str) -> str:
-    """Render a clean, editable vector infographic from bounded, escaped AI content."""
-    from xml.sax.saxutils import escape
-    sections = [x for x in sections if isinstance(x, dict)][:7]
-    sections = sections or [{'heading':'Dấu hiệu cần cảnh giác','body':'Kiểm tra kỹ thông tin trước khi cung cấp dữ liệu hoặc chuyển tiền.'}]
-    card_h = 148
-    height = 300 + len(sections) * (card_h + 18) + 150
-    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{height}" viewBox="0 0 1080 {height}">',
-      '<rect width="1080" height="100%" fill="#f3f6fa"/>',
-      '<rect x="0" y="0" width="1080" height="250" fill="#102b46"/>',
-      '<circle cx="970" cy="52" r="120" fill="#1e547c" opacity=".55"/>',
-      f'<text x="64" y="84" fill="#9ed8ff" font-family="Arial,sans-serif" font-size="25" font-weight="700">CẨM NANG CẢNH BÁO</text>',
-      f'<text x="64" y="145" fill="#ffffff" font-family="Arial,sans-serif" font-size="39" font-weight="700">{escape(_bounded(title,100))}</text>',
-      f'<text x="64" y="196" fill="#dbeafe" font-family="Arial,sans-serif" font-size="23">{escape(_bounded(subtitle,140))}</text>']
-    y = 285
-    for i, item in enumerate(sections):
-        heading = escape(_bounded(item.get('heading') or f'Dấu hiệu {i+1}', 90))
-        body = _bounded(item.get('body') or '', 500)
-        lines = _svg_text_lines(body, 68)
-        parts += [f'<rect x="54" y="{y}" width="972" height="{card_h}" rx="22" fill="#ffffff" stroke="#d8e2ee" stroke-width="2"/>',
-          f'<circle cx="112" cy="{y+53}" r="30" fill="#e8f2fb"/>',
-          f'<text x="112" y="{y+62}" text-anchor="middle" fill="#15527a" font-family="Arial,sans-serif" font-size="27" font-weight="700">{i+1}</text>',
-          f'<text x="165" y="{y+48}" fill="#102b46" font-family="Arial,sans-serif" font-size="27" font-weight="700">{heading}</text>']
-        for j, line in enumerate(lines):
-            parts.append(f'<text x="165" y="{y+88+j*27}" fill="#334155" font-family="Arial,sans-serif" font-size="21">{escape(line)}</text>')
-        y += card_h + 18
-    takeaway_lines = _svg_text_lines(takeaway or 'Bình tĩnh kiểm tra qua kênh chính thức. Không cung cấp mã OTP, mật khẩu hoặc chuyển tiền theo yêu cầu bất thường.', 72)
-    parts += [f'<rect x="54" y="{y+8}" width="972" height="112" rx="22" fill="#fff1e8" stroke="#f3b58e" stroke-width="2"/>',
-      f'<text x="82" y="{y+48}" fill="#9a3412" font-family="Arial,sans-serif" font-size="24" font-weight="700">THÔNG ĐIỆP GHI NHỚ</text>']
-    for j, line in enumerate(takeaway_lines[:2]):
-        parts.append(f'<text x="82" y="{y+82+j*25}" fill="#7c2d12" font-family="Arial,sans-serif" font-size="19">{escape(line)}</text>')
-    parts += [f'<text x="54" y="{height-28}" fill="#64748b" font-family="Arial,sans-serif" font-size="16">VietVoice 3.0 · Bản thiết kế mẫu · Biên tập viên cần kiểm chứng và duyệt trước khi sử dụng</text>', '</svg>']
-    return ''.join(parts)
+    """Create a newsroom-grade, editable vertical infographic (SVG).
 
+    The visual is deliberately typographic and vector-based: it remains crisp
+    when enlarged, has a clear reading order, and does not rely on remote images.
+    """
+    from xml.sax.saxutils import escape
+
+    sections = [x for x in sections if isinstance(x, dict)][:6]
+    sections = sections or [{
+        'heading': 'Dấu hiệu cần cảnh giác',
+        'body': 'Dừng lại và kiểm tra độc lập trước khi cung cấp thông tin hoặc chuyển tiền.'
+    }]
+    title = _bounded(title or 'NHẬN DIỆN DẤU HIỆU LỪA ĐẢO', 110)
+    subtitle = _bounded(subtitle or 'Nhận biết sớm – kiểm tra kỹ – bảo vệ tài sản và dữ liệu cá nhân', 180)
+    takeaway = _bounded(takeaway or 'Không vội tin, không vội bấm, không vội chuyển tiền. Hãy kiểm tra qua kênh chính thức.', 420)
+
+    width = 1200
+    margin = 64
+    gap = 24
+    col_w = (width - margin * 2 - gap) // 2
+    card_h = 236
+    rows = (len(sections) + 1) // 2
+    cards_top = 590
+    cards_bottom = cards_top + rows * card_h + max(0, rows - 1) * gap
+    action_top = cards_bottom + 42
+    height = action_top + 390
+
+    navy = '#10283F'
+    ink = '#172B3D'
+    muted = '#526477'
+    orange = '#F36B3F'
+    pale = '#F3F6F8'
+    white = '#FFFFFF'
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        f'<rect width="{width}" height="{height}" fill="{pale}"/>',
+        # Hero header with strong editorial hierarchy.
+        f'<rect x="0" y="0" width="{width}" height="510" fill="{navy}"/>',
+        '<path d="M850 0 H1200 V510 H1040 Z" fill="#173B58"/>',
+        '<circle cx="1070" cy="140" r="168" fill="#24516D" opacity=".55"/>',
+        '<circle cx="1070" cy="140" r="112" fill="none" stroke="#7DB8C9" stroke-width="3" opacity=".5"/>',
+        '<path d="M1070 62 L1140 92 V157 C1140 211 1108 246 1070 265 C1032 246 1000 211 1000 157 V92 Z" fill="#F36B3F"/>',
+        '<path d="M1070 100 V169 M1070 194 V197" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round"/>',
+        f'<text x="{margin}" y="78" fill="#9ED6E5" font-family="Arial,sans-serif" font-size="23" font-weight="700" letter-spacing="3">CẨM NANG CẢNH BÁO · AN TOÀN SỐ</text>',
+        f'<text x="{margin}" y="164" fill="{white}" font-family="Arial,sans-serif" font-size="54" font-weight="800">{escape(title)}</text>',
+        f'<text x="{margin}" y="222" fill="#D8E5ED" font-family="Arial,sans-serif" font-size="27">{escape(subtitle)}</text>',
+        f'<rect x="{margin}" y="278" width="1072" height="3" fill="#3C6078"/>',
+        f'<rect x="{margin}" y="320" width="12" height="104" rx="6" fill="{orange}"/>',
+        f'<text x="{margin+34}" y="355" fill="#FFC09F" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="2">NGUYÊN TẮC NHẬN DIỆN</text>',
+        f'<text x="{margin+34}" y="402" fill="{white}" font-family="Arial,sans-serif" font-size="30" font-weight="700">Kẻ gian thường tạo áp lực để bạn hành động</text>',
+        f'<text x="{margin+34}" y="442" fill="#D8E5ED" font-family="Arial,sans-serif" font-size="25">{escape("nhanh, thiếu kiểm chứng hoặc làm lộ thông tin cá nhân.")}</text>',
+        # Section heading and count.
+        f'<text x="{margin}" y="558" fill="{ink}" font-family="Arial,sans-serif" font-size="29" font-weight="800">NHỮNG DẤU HIỆU CẦN NHẬN BIẾT</text>',
+        f'<text x="{width-margin}" y="558" text-anchor="end" fill="{muted}" font-family="Arial,sans-serif" font-size="20">{len(sections):02d} ĐIỂM CẢNH GIÁC</text>',
+    ]
+
+    for i, item in enumerate(sections):
+        row, col = divmod(i, 2)
+        x = margin + col * (col_w + gap)
+        y = cards_top + row * (card_h + gap)
+        heading = _bounded(item.get('heading') or f'Dấu hiệu {i+1}', 90)
+        heading_lines = _svg_text_lines(heading, 24)[:2]
+        body = _bounded(item.get('body') or '', 500)
+        lines = _svg_text_lines(body, 47)
+        # Individual accent colors and pictograms distinguish categories.
+        accent = orange if i % 3 == 0 else ('#168A83' if i % 3 == 1 else '#4778A8')
+        parts += [
+            f'<rect x="{x}" y="{y}" width="{col_w}" height="{card_h}" rx="22" fill="{white}" stroke="#DCE4EA" stroke-width="2"/>',
+            f'<rect x="{x}" y="{y}" width="{col_w}" height="9" rx="4" fill="{accent}"/>',
+            f'<circle cx="{x+48}" cy="{y+62}" r="23" fill="{accent}" opacity=".13"/>',
+            f'<text x="{x+48}" y="{y+69}" text-anchor="middle" fill="{accent}" font-family="Arial,sans-serif" font-size="21" font-weight="800">{i+1:02d}</text>',
+            _infographic_icon_svg(heading, x+col_w-62, y+64, accent),
+            f'<text x="{x+86}" y="{y+58}" fill="{ink}" font-family="Arial,sans-serif" font-size="23" font-weight="800">{escape(heading_lines[0] if heading_lines else heading)}</text>',
+        ]
+        if len(heading_lines) > 1:
+            parts.append(f'<text x="{x+86}" y="{y+86}" fill="{ink}" font-family="Arial,sans-serif" font-size="23" font-weight="800">{escape(heading_lines[1])}</text>')
+        parts.append(f'<path d="M{x+32} {y+112} H{x+col_w-32}" stroke="#E8EDF1" stroke-width="2"/>')
+        for j, line in enumerate(lines[:4]):
+            parts.append(f'<text x="{x+34}" y="{y+151+j*25}" fill="{muted}" font-family="Arial,sans-serif" font-size="20">{escape(line)}</text>')
+
+    # Action panel: a practical takeaway, clearly separated from warning signs.
+    takeaway_lines = _svg_text_lines(takeaway, 76)[:2]
+    parts += [
+        f'<rect x="{margin}" y="{action_top}" width="{width-margin*2}" height="330" rx="26" fill="{navy}"/>',
+        f'<rect x="{margin}" y="{action_top}" width="14" height="330" rx="7" fill="{orange}"/>',
+        f'<text x="{margin+42}" y="{action_top+52}" fill="#FFC09F" font-family="Arial,sans-serif" font-size="22" font-weight="800" letter-spacing="2">KHI GẶP TÌNH HUỐNG ĐÁNG NGỜ</text>',
+    ]
+    for j, line in enumerate(takeaway_lines):
+        parts.append(f'<text x="{margin+42}" y="{action_top+99+j*34}" fill="{white}" font-family="Arial,sans-serif" font-size="25" font-weight="800">{escape(line)}</text>')
+    step_y = action_top + 164
+    step_w = 320
+    for j, (label, detail) in enumerate([
+        ('01 · DỪNG LẠI', 'Không chuyển tiền, không cung cấp OTP'),
+        ('02 · TỰ XÁC MINH', 'Gọi lại kênh liên hệ chính thức'),
+        ('03 · TRÌNH BÁO', 'Liên hệ ngân hàng/cơ quan chức năng'),
+    ]):
+        sx = margin + 42 + j * (step_w + 22)
+        parts += [
+            f'<rect x="{sx}" y="{step_y}" width="{step_w}" height="82" rx="14" fill="#1B405B" stroke="#45657A" stroke-width="1.5"/>',
+            f'<text x="{sx+18}" y="{step_y+32}" fill="#FFC09F" font-family="Arial,sans-serif" font-size="19" font-weight="800">{escape(label)}</text>',
+            f'<text x="{sx+18}" y="{step_y+59}" fill="#E2ECF2" font-family="Arial,sans-serif" font-size="16">{escape(detail)}</text>',
+        ]
+    note_lines = _svg_text_lines('Nếu đã phát sinh giao dịch bất thường, liên hệ ngân hàng qua kênh chính thức và trình báo cơ quan có thẩm quyền.', 104)[:2]
+    for j, line in enumerate(note_lines):
+        parts.append(f'<text x="{margin+42}" y="{action_top+278+j*20}" fill="#9ED6E5" font-family="Arial,sans-serif" font-size="16">{escape(line)}</text>')
+    parts += [
+        f'<text x="{margin}" y="{height-36}" fill="#667789" font-family="Arial,sans-serif" font-size="17">VIETVOICE 3.0 · BẢN THIẾT KẾ MẪU · CẦN ĐỐI CHIẾU NGUỒN VÀ DUYỆT NỘI DUNG TRƯỚC KHI SỬ DỤNG</text>',
+        f'<text x="{width-margin}" y="{height-36}" text-anchor="end" fill="#667789" font-family="Arial,sans-serif" font-size="17">INFOGRAPHIC BÁO CHÍ</text>',
+        '</svg>'
+    ]
+    return ''.join(parts)
 
 def newsroom_execute_task(topic: str, objective: str, task_title: str, deliverable: str = '', context: str = '', sources: list[str] | None = None, classification: str = 'public') -> dict[str, Any]:
     """Actually produce a reviewable work artifact for a newsroom task."""
@@ -219,7 +320,7 @@ def newsroom_execute_task(topic: str, objective: str, task_title: str, deliverab
           'Chỉ dùng tư liệu được cung cấp và kiến thức an toàn phổ thông; không bịa số liệu, vụ việc, cơ quan, hotline hay thống kê. '
           'Nếu thiếu căn cứ, diễn đạt thành khuyến nghị chung và ghi rõ cần xác minh. Trả JSON: '
           '{"title":"...","subtitle":"...","sections":[{"heading":"...","body":"..."}],"takeaway":"...","missing_information":["..."],"verification_points":["..."]}. '
-          'Tạo 4-6 mục, mỗi nội dung tối đa 220 ký tự. Với chủ đề lừa đảo, ưu tiên dấu hiệu như thúc ép chuyển tiền, yêu cầu OTP/mật khẩu, giả danh cơ quan/tổ chức, đường link/tệp lạ, yêu cầu cài ứng dụng/điều khiển thiết bị; không khẳng định mọi tình huống đều là lừa đảo.')
+          'Tạo 4-6 mục, mỗi nội dung tối đa 220 ký tự; mỗi mục phải có tiêu đề cụ thể, mô tả dấu hiệu quan sát được và cách tự kiểm tra ngắn gọn. Tránh câu chung chung, không lặp ý. Với chủ đề lừa đảo, ưu tiên thúc ép chuyển tiền, yêu cầu OTP/mật khẩu, giả danh cơ quan/tổ chức, đường link/tệp lạ, yêu cầu cài ứng dụng/điều khiển thiết bị; không khẳng định mọi tình huống đều là lừa đảo. Takeaway phải là hướng dẫn hành động cụ thể, không dùng khẩu hiệu rỗng.')
     else:
         system = ('Bạn là trợ lý triển khai tác nghiệp báo chí. Hãy tạo ra đầu ra thực chất cho nhiệm vụ, không chỉ nhắc lại nhiệm vụ. '
           'Chỉ dựa trên dữ liệu cung cấp; không bịa dữ kiện, nguồn, số liệu, nhân vật, phát ngôn hoặc kết luận. '
