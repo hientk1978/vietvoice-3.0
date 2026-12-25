@@ -76,6 +76,11 @@ AI hỗ trợ, biên tập viên quyết định cuối cùng. Bản gốc khôn
 - Edge TTS thực tế không được kiểm thử trong phiên build này do môi trường không có kết nối cài đặt gói; không coi đây là xác nhận dịch vụ TTS trực tuyến đang hoạt động.
 
 
-## Soát lỗi tiếng Việt thử nghiệm (Alpha 3.4.1)
+## Trợ lý rà soát tiếng Việt (Alpha 3.5)
 
-Đã bổ sung endpoint `/api/media/proofread` và nút “Soát lỗi chính tả”. Phiên bản này dùng bộ quy tắc có thể giải thích, phát hiện một số lỗi từ/cụm từ thường gặp, từ lặp liền nhau và khoảng trắng dấu câu. Gợi ý được hiển thị để biên tập viên chấp nhận từng mục; không tự sửa. Đây **chưa phải** bộ kiểm tra chính tả tiếng Việt toàn diện, chưa có từ điển đầy đủ, chưa kiểm tra ngữ pháp/ngữ nghĩa hoặc xác minh dữ kiện. Không đưa tài liệu hạn chế lên dịch vụ AI bên ngoài.
+- `/api/media/proofread`: bộ quy tắc cục bộ có giải thích; rà soát một số lỗi chính tả/dùng từ thường gặp, lỗi gõ, từ lặp, dấu câu, khoảng trắng; ở mức biên tập có thêm cảnh báo câu dài và điểm cần xem xét. Trả về vị trí dòng/cột, mức độ, độ tin cậy và đề xuất. Không tự sửa.
+- `/api/media/editorial-review`: cổng tích hợp tùy chọn với mô hình tương thích OpenAI Chat Completions. Chỉ hoạt động khi người vận hành cấu hình `VV_AI_BASE_URL`, `VV_AI_MODEL` và tùy chọn `VV_AI_API_KEY`. Hỗ trợ mức rà soát, biên tập và tái cấu trúc; kết quả AI vẫn phải được biên tập viên duyệt.
+- `/api/media/editorial-capabilities`: cho biết AI đã được cấu hình hay chưa.
+- Không cấu hình AI mặc định. Có thể dùng máy chủ Ollama nội bộ tương thích API. Nếu ứng dụng chạy trên Render, `127.0.0.1` là máy chủ Render chứ không phải máy tính cá nhân; không trỏ tùy tiện tới máy cá nhân hoặc mở Ollama công khai. Chỉ kết nối endpoint có kiểm soát truy cập, được đơn vị cho phép và phù hợp phân loại tài liệu.
+- Đây chưa phải từ điển tiếng Việt đầy đủ, chưa bảo đảm phát hiện mọi lỗi ngữ pháp/ngữ nghĩa và không xác minh sự thật, tên riêng, chức danh, địa danh, số liệu hay trích dẫn. AI có thể bỏ sót hoặc đề xuất sai. Biên tập viên chịu trách nhiệm quyết định cuối cùng.
+- Không đưa tài liệu mật, nghiệp vụ hoặc thuộc phạm vi hạn chế lên dịch vụ AI/OCR/STT công cộng.

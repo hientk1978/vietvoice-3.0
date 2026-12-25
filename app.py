@@ -13,9 +13,11 @@ from core.document_service import DocumentProcessingError, extract_document_text
 from core.reading_normalizer import normalize_reading_text
 from core.text_processing import clean_text, normalize_pdf_text, safe_filename, split_text
 from core.proofreading import proofread
+from core.ai_review import ai_review, AIReviewUnavailable
+import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.4"
+APP_VERSION = "3.0.0-alpha.3.5"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -38,6 +40,10 @@ async def security_headers(request: Request, call_next):
 
 class TextRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
+
+class EditorialReviewRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_CHARS)
+    level: str = Field(default="review", pattern="^(review|edit|restructure)$")
 
 class MediaApprovalRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
@@ -75,7 +81,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.4-four-stage-clean-gate"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.5-newsroom-proofreader"}
 
 @app.get("/api/capabilities")
 async def capabilities():
@@ -91,7 +97,10 @@ async def capabilities():
         "workflow_tools": ["media_document_studio", "vietvoice_studio"],
         "media_document_studio": {"quality_gate": True, "editor_approval_required_for_handoff": True,
                                    "approval_scope": "in-memory, single-process preview; cleared on restart"},
-        "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "ai_editorial_assistant", "live_stt", "file_stt", "ocr", "data_journalism"],
+        "proofreading": {"local_rule_engine": True, "optional_ai_review": True,
+                         "ai_requires_operator_configuration": True,
+                         "full_vietnamese_dictionary_spellcheck": False},
+        "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "full_ai_editorial_workflow", "live_stt", "file_stt", "ocr", "data_journalism"],
     }
 
 @app.post("/api/extract")
@@ -142,9 +151,24 @@ async def media_quality_check(req: TextRequest):
             "scope_note": "Chỉ kiểm tra kỹ thuật theo quy tắc; chưa kiểm tra chính tả/ngữ pháp bằng AI, chưa xác minh tên riêng, chức danh, địa danh, số liệu hoặc sự thật."}
 
 @app.post("/api/media/proofread")
-async def media_proofread(req: TextRequest):
-    """Conservative Vietnamese typo and punctuation suggestions; never auto-applies edits."""
-    return proofread(req.text)
+async def media_proofread(req: EditorialReviewRequest):
+    """Explainable local Vietnamese newsroom checks; never auto-applies edits."""
+    return proofread(req.text, req.level)
+
+@app.get("/api/media/editorial-capabilities")
+async def editorial_capabilities():
+    configured = bool(os.getenv("VV_AI_BASE_URL", "").strip() and os.getenv("VV_AI_MODEL", "").strip())
+    return {"local_engine": True, "ai_engine": configured,
+            "ai_model": os.getenv("VV_AI_MODEL", "") if configured else None,
+            "privacy_note": "AI chỉ được gọi khi quản trị viên chủ động cấu hình endpoint và mô hình. Không cấu hình mặc định."}
+
+@app.post("/api/media/editorial-review")
+async def media_editorial_review(req: EditorialReviewRequest):
+    """Optional configured OpenAI-compatible AI review (e.g. approved local Ollama)."""
+    try:
+        return await asyncio.to_thread(ai_review, req.text, req.level)
+    except AIReviewUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 @app.post("/api/media/approve")
 async def media_approve(req: MediaApprovalRequest):
