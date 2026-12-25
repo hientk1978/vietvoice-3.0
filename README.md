@@ -1,8 +1,8 @@
-# VietVoice 3.0 – Alpha 3.8 · AI Newsroom & Editorial Assistant
+# VietVoice 3.0 – Alpha 3.9 · AI Newsroom & Editorial Assistant
 
 **Định vị:** Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số.
 
-## Mục tiêu Alpha 3.8
+## Mục tiêu Alpha 3.9
 
 Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất, trong khi giữ nguyên VietVoice Studio và nguyên tắc **AI hỗ trợ – biên tập viên quyết định cuối cùng**.
 
@@ -11,7 +11,7 @@ Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất
 - Hai phân hệ sử dụng chung `core/ai_workflows.py`; không có hai cổng kết nối mô hình độc lập.
 - AI không tự tìm nguồn Internet, không xác minh sự thật độc lập, không tự phê duyệt và không ghi đè bản gốc.
 
-## Chức năng Alpha 3.8
+## Chức năng Alpha 3.9
 
 ### 1. AI Newsroom
 - Tạo, mở, cập nhật trạng thái và xóa hồ sơ đề tài.
@@ -84,3 +84,14 @@ python -m compileall -q app.py core
 ```
 
 Trích script từ `static/index.html` và chạy `node --check` để kiểm tra cú pháp JavaScript. Test AI trong bộ kiểm thử dùng mock; **không chứng minh mô hình thật hoặc endpoint AI thật hoạt động**. Cần thử kết nối với mô hình được phê duyệt trong môi trường phù hợp trước khi nghiệm thu.
+
+
+## Alpha 3.9 – sửa luồng thao tác Newsroom và Editorial
+
+- AI Newsroom có nút **Lưu thông tin đề tài** rõ ràng; mục tiêu và ghi chú cũng tự lưu cục bộ khi nhập. Nguồn, trạng thái, nhiệm vụ tiếp tục lưu theo thao tác.
+- Nút lập kế hoạch AI và nút phân tích biên tập không còn bị vô hiệu hóa âm thầm khi chưa cấu hình mô hình. Khi người dùng bấm, giao diện giải thích rõ trạng thái và các biến môi trường cần cấu hình; không giả lập kết quả AI.
+- Có nút **Kiểm tra kết nối AI** ở cả hai phân hệ.
+- Lưu đề tài không phụ thuộc vào việc kết nối AI. Dữ liệu đề tài vẫn chỉ lưu trong localStorage của trình duyệt hiện tại; không đồng bộ đa thiết bị.
+
+### Điều kiện để AI thực sự chạy
+Cần cấu hình `VV_AI_ENABLED=true`, `VV_AI_BASE_URL`, `VV_AI_MODEL` và tùy chọn `VV_AI_API_KEY` ở môi trường máy chủ. Chỉ dùng endpoint nội bộ/được đơn vị cho phép. **Không bật AI trên Render công khai chưa có xác thực và kiểm soát truy cập phù hợp**; rate limit hiện tại không thay thế xác thực. Nếu chưa cấu hình, các nút sẽ đưa ra thông báo rõ ràng nhưng không tạo nội dung giả.

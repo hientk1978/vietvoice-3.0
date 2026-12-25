@@ -44,3 +44,21 @@ def test_editorial_assistant_has_real_ai_workflow_and_review_controls():
                   'editorVerifyFlags', 'editorHeadlines', 'acceptEditorProposal()',
                   'restoreEditorOriginal()', '24.000 ký tự'):
         assert token in HTML
+
+
+def test_newsroom_has_explicit_save_and_ai_buttons_remain_actionable_without_config():
+    assert 'id="saveProjectDetailsBtn"' in HTML
+    assert 'onclick="saveProjectDetails()"' in HTML
+    assert 'function saveProjectDetails()' in HTML
+    assert 'id="newsroomPlanBtn"' in HTML
+    assert 'id="editorRunBtn"' in HTML
+    assert "newsroomPlanBtn').disabled=false" in HTML
+    assert "editorRunBtn').disabled=false" in HTML
+    assert 'VV_AI_ENABLED=true' in HTML
+
+
+def test_ai_workflows_show_clear_configuration_message_instead_of_silent_disabled_controls():
+    assert 'if(!aiConfigured)' in HTML
+    assert 'Hồ sơ của anh đã được lưu cục bộ' in HTML
+    assert 'Bản thảo vẫn nằm trong trình duyệt' in HTML
+    assert 'onclick="refreshAIStatus()"' in HTML
