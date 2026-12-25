@@ -17,7 +17,7 @@ from core.ai_review import ai_review, AIReviewUnavailable
 import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.5"
+APP_VERSION = "3.0.0-alpha.3.6"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -81,7 +81,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.5-newsroom-proofreader"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.6-newsroom-editorial-desk"}
 
 @app.get("/api/capabilities")
 async def capabilities():

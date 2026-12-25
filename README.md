@@ -84,3 +84,25 @@ AI hỗ trợ, biên tập viên quyết định cuối cùng. Bản gốc khôn
 - Không cấu hình AI mặc định. Có thể dùng máy chủ Ollama nội bộ tương thích API. Nếu ứng dụng chạy trên Render, `127.0.0.1` là máy chủ Render chứ không phải máy tính cá nhân; không trỏ tùy tiện tới máy cá nhân hoặc mở Ollama công khai. Chỉ kết nối endpoint có kiểm soát truy cập, được đơn vị cho phép và phù hợp phân loại tài liệu.
 - Đây chưa phải từ điển tiếng Việt đầy đủ, chưa bảo đảm phát hiện mọi lỗi ngữ pháp/ngữ nghĩa và không xác minh sự thật, tên riêng, chức danh, địa danh, số liệu hay trích dẫn. AI có thể bỏ sót hoặc đề xuất sai. Biên tập viên chịu trách nhiệm quyết định cuối cùng.
 - Không đưa tài liệu mật, nghiệp vụ hoặc thuộc phạm vi hạn chế lên dịch vụ AI/OCR/STT công cộng.
+
+## Alpha 3.6 – Newsroom Editorial Desk
+
+This revision focuses on the actual editorial workspace rather than adding more navigation:
+
+- Replaced the browser `prompt()` used by “Nhập văn bản trực tiếp” with an inline, large text-entry panel (420px minimum height, resizable, 120,000-character limit).
+- Added a dedicated newsroom writing desk with a 540px minimum-height editor, readable long-form typography, live character/word/paragraph counts, and a distraction-reduced focus mode.
+- Added local `.txt` draft export. The export is generated in the browser; no new cloud persistence was introduced.
+- Moved the immutable extracted original into a collapsible comparison panel so the working draft has the full width.
+- Kept the original/working-copy separation and approval invalidation behavior.
+
+### Alpha 3.6 verification
+
+- Python compile check: passed.
+- Automated test suite: 27 passed.
+- JavaScript syntax check (`node --check`): passed.
+- API smoke checks: `/health`, `/`, `/api/capabilities` returned 200; `/api/media/proofread` returned structured findings for test typos.
+- Headless Chromium interaction test (HTML loaded in browser): manual text entry → load to working draft → live metrics → focus mode → `.txt` download; passed with no JavaScript page errors.
+
+### Honest scope
+
+Alpha 3.6 does not claim a full Vietnamese spellchecker or full AI editing engine. The local proofreading engine remains rule-based; the optional AI review still requires an explicitly configured, approved model endpoint. OCR, STT, durable cloud storage, authentication and multi-user collaboration remain unimplemented. The browser test validates the editor interactions, not a production deployment on Render.
