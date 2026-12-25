@@ -95,3 +95,53 @@ Trích script từ `static/index.html` và chạy `node --check` để kiểm tr
 
 ### Điều kiện để AI thực sự chạy
 Cần cấu hình `VV_AI_ENABLED=true`, `VV_AI_BASE_URL`, `VV_AI_MODEL` và tùy chọn `VV_AI_API_KEY` ở môi trường máy chủ. Chỉ dùng endpoint nội bộ/được đơn vị cho phép. **Không bật AI trên Render công khai chưa có xác thực và kiểm soát truy cập phù hợp**; rate limit hiện tại không thay thế xác thực. Nếu chưa cấu hình, các nút sẽ đưa ra thông báo rõ ràng nhưng không tạo nội dung giả.
+
+## Alpha 3.10 – VietVoice AI Gateway (hybrid, fail-closed)
+
+Alpha 3.10 routes AI Newsroom and Editorial Assistant through `core/ai_gateway.py`.
+The browser never receives the provider API key. AI workflow requests require a separate
+operator-issued `VV_AI_ACCESS_TOKEN` in the `X-VV-AI-Access` request header. The UI asks
+for this token per browser session and does not persist it.
+
+### Routing policy
+- `VV_AI_ROUTING_MODE=hybrid`: public material uses the local endpoint when configured;
+  otherwise it may use the cloud endpoint only when its HTTPS hostname is explicitly allowlisted.
+  Internal material is local-only. There is no automatic provider fallback after a request fails.
+- `local_only`: all allowed requests use the local endpoint.
+- `cloud_only`: public material only; internal material still requires local processing.
+- `restricted`: rejected by the Gateway. This public Render deployment is not approved for
+  classified, operational, or otherwise restricted material.
+- Local endpoints require `VV_AI_ALLOW_PRIVATE_ENDPOINT=true` and a literal loopback/private IP.
+  Cloud endpoints require HTTPS, exact `VV_AI_CLOUD_ALLOWED_HOSTS` allowlisting, and public DNS results.
+  Redirects are rejected.
+
+### Render configuration
+Set secrets only in Render Dashboard → Environment. Do not put them in GitHub or `.env`.
+Required to enable AI:
+- `VV_AI_ENABLED=true`
+- `VV_AI_ACCESS_TOKEN` (long random secret, separate from provider API key)
+- one configured model path:
+  - local: `VV_AI_LOCAL_BASE_URL`, `VV_AI_LOCAL_MODEL`, `VV_AI_ALLOW_PRIVATE_ENDPOINT=true`; or
+  - cloud: `VV_AI_CLOUD_BASE_URL`, `VV_AI_CLOUD_MODEL`, `VV_AI_CLOUD_ALLOWED_HOSTS`, `VV_AI_CLOUD_API_KEY` (if required).
+
+For a cloud model, the provider hostname must be explicitly allowlisted. The legacy
+`VV_AI_BASE_URL`, `VV_AI_MODEL`, `VV_AI_API_KEY` variables remain as cloud aliases, but
+still require `VV_AI_CLOUD_ALLOWED_HOSTS` and HTTPS.
+
+### Important limitations
+- This Alpha does not implement user accounts/roles or a distributed rate limiter. The
+  AI access token is an additional gate, not a replacement for full authentication/RBAC.
+- Daily request budget is a best-effort single-process guard on ephemeral `/tmp`; it resets
+  on restart and is not a billing meter. Provider billing limits must also be configured.
+- Hybrid mode is local-first for public material when local is configured; it does not
+  silently fall back to cloud if local fails. This prevents unexpected data transfer.
+- No real external provider credentials are included. Live model quality and provider
+  billing must be tested after the operator configures an approved endpoint.
+- Do not submit restricted, operational, or classified materials to the public Render app.
+
+### Data classification is mandatory
+The two AI workflow APIs require `data_classification`; omission is rejected by request validation.
+The UI has no preselected classification, so the operator must explicitly choose one for each
+AI task. `public` may route according to the configured policy, `internal` is local-only, and
+`restricted` is rejected. The synthetic connection test contains no user draft and uses only a
+fixed public test prompt.

@@ -13,12 +13,11 @@ from core.document_service import DocumentProcessingError, extract_document_text
 from core.reading_normalizer import normalize_reading_text
 from core.text_processing import clean_text, normalize_pdf_text, safe_filename, split_text
 from core.proofreading import proofread
-from core.ai_review import ai_review, AIReviewUnavailable
-from core.ai_workflows import ai_config, newsroom_assist, editorial_assist, AIWorkflowUnavailable
+from core.ai_workflows import ai_config, newsroom_assist, editorial_assist, test_gateway_connection, AIWorkflowUnavailable
 import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.9"
+APP_VERSION = "3.0.0-alpha.3.10"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -49,17 +48,24 @@ class EditorialReviewRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
     level: str = Field(default="review", pattern="^(review|edit|restructure)$")
 
+class MediaAIReviewRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_CHARS)
+    level: str = Field(default="review", pattern="^(review|edit|restructure)$")
+    data_classification: str = Field(pattern="^(public|internal|restricted)$")
+
 class NewsroomAssistRequest(BaseModel):
     topic: str = Field(min_length=2, max_length=300)
     objective: str = Field(default="", max_length=2000)
     context: str = Field(default="", max_length=MAX_CHARS)
     sources: list[str] = Field(default_factory=list, max_length=10)
+    data_classification: str = Field(pattern='^(public|internal|restricted)$')
 
 class EditorialAssistRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
     title: str = Field(default="", max_length=500)
     level: str = Field(default="review", pattern="^(review|edit|restructure)$")
     brief: str = Field(default="", max_length=2000)
+    data_classification: str = Field(pattern='^(public|internal|restricted)$')
 
 class MediaApprovalRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
@@ -97,7 +103,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.9-newsroom-editorial-action-fix"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.10-ai-gateway-hybrid"}
 
 @app.get("/api/capabilities")
 async def capabilities():
@@ -182,7 +188,25 @@ async def media_proofread(req: EditorialReviewRequest):
 async def ai_status():
     config = ai_config()
     return {**config, "newsroom_available": config["configured"], "editorial_available": config["configured"],
-            "privacy": "Không gửi nội dung tới AI nếu chưa cấu hình endpoint. Chỉ cấu hình mô hình nội bộ/được đơn vị cho phép; không đưa dữ liệu hạn chế lên dịch vụ công cộng."}
+            "connection_verified": False,
+            "privacy": "Gateway fail-closed: dữ liệu công khai theo chính sách định tuyến; dữ liệu nội bộ chỉ tới endpoint nội bộ; dữ liệu hạn chế bị từ chối. Không có fallback tự động giữa nhà cung cấp.",
+            "gateway": "VietVoice AI Gateway", "classification_required_in_ui": True}
+
+@app.post("/api/ai/test")
+async def ai_test(request: Request):
+    enforce_ai_access(request)
+    enforce_ai_rate_limit(request)
+    try:
+        result = await asyncio.to_thread(test_gateway_connection)
+        return {**result, "connection_verified": True, "note": "Đã gửi một yêu cầu kiểm tra tổng hợp, không chứa bản thảo người dùng."}
+    except AIWorkflowUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+def enforce_ai_access(request: Request):
+    expected = os.getenv("VV_AI_ACCESS_TOKEN", "").strip()
+    supplied = request.headers.get("x-vv-ai-access", "").strip()
+    if not expected or not secrets.compare_digest(expected, supplied):
+        raise HTTPException(401, "Thiếu hoặc sai mã truy cập AI. Nhập mã truy cập do quản trị viên cấp; không dùng API key của nhà cung cấp tại trình duyệt.")
 
 def enforce_ai_rate_limit(request: Request):
     # Best-effort in-memory guard. Not a substitute for authentication or a shared rate limiter.
@@ -196,33 +220,37 @@ def enforce_ai_rate_limit(request: Request):
 
 @app.post("/api/newsroom/assist")
 async def newsroom_assist_api(req: NewsroomAssistRequest, request: Request):
+    enforce_ai_access(request)
     enforce_ai_rate_limit(request)
     try:
-        return await asyncio.to_thread(newsroom_assist, req.topic, req.objective, req.context, req.sources)
+        return await asyncio.to_thread(newsroom_assist, req.topic, req.objective, req.context, req.sources, req.data_classification)
     except AIWorkflowUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
 
 @app.post("/api/editorial/assist")
 async def editorial_assist_api(req: EditorialAssistRequest, request: Request):
+    enforce_ai_access(request)
     enforce_ai_rate_limit(request)
     try:
-        return await asyncio.to_thread(editorial_assist, req.text, req.title, req.level, req.brief)
+        return await asyncio.to_thread(editorial_assist, req.text, req.title, req.level, req.brief, req.data_classification)
     except AIWorkflowUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
 
 @app.get("/api/media/editorial-capabilities")
 async def editorial_capabilities():
-    configured = bool(os.getenv("VV_AI_BASE_URL", "").strip() and os.getenv("VV_AI_MODEL", "").strip())
-    return {"local_engine": True, "ai_engine": configured,
-            "ai_model": os.getenv("VV_AI_MODEL", "") if configured else None,
-            "privacy_note": "AI chỉ được gọi khi quản trị viên chủ động cấu hình endpoint và mô hình. Không cấu hình mặc định."}
+    config = ai_config()
+    return {"local_engine": True, "ai_engine": config["configured"],
+            "ai_model": config["model"], "gateway": "VietVoice AI Gateway",
+            "privacy_note": "AI chỉ được gọi qua Gateway có mã truy cập; dữ liệu hạn chế bị từ chối."}
 
 @app.post("/api/media/editorial-review")
-async def media_editorial_review(req: EditorialReviewRequest):
-    """Optional configured OpenAI-compatible AI review (e.g. approved local Ollama)."""
+async def media_editorial_review(req: MediaAIReviewRequest, request: Request):
+    """Legacy route now uses the same protected AI Gateway as Editorial Assistant."""
+    enforce_ai_access(request)
+    enforce_ai_rate_limit(request)
     try:
-        return await asyncio.to_thread(ai_review, req.text, req.level)
-    except AIReviewUnavailable as exc:
+        return await asyncio.to_thread(editorial_assist, req.text, "", req.level, "", req.data_classification)
+    except AIWorkflowUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
 
 @app.post("/api/media/approve")

@@ -54,11 +54,20 @@ def test_newsroom_has_explicit_save_and_ai_buttons_remain_actionable_without_con
     assert 'id="editorRunBtn"' in HTML
     assert "newsroomPlanBtn').disabled=false" in HTML
     assert "editorRunBtn').disabled=false" in HTML
-    assert 'VV_AI_ENABLED=true' in HTML
+    assert 'Gateway chưa có endpoint/mô hình hợp lệ' in HTML
 
 
 def test_ai_workflows_show_clear_configuration_message_instead_of_silent_disabled_controls():
     assert 'if(!aiConfigured)' in HTML
     assert 'Hồ sơ của anh đã được lưu cục bộ' in HTML
     assert 'Bản thảo vẫn nằm trong trình duyệt' in HTML
-    assert 'onclick="refreshAIStatus()"' in HTML
+    assert 'onclick="testAIConnection()"' in HTML
+
+def test_ai_gateway_controls_are_present_and_tts_does_not_use_ai_token():
+    assert 'id="newsClassification"' in HTML
+    assert 'id="editClassification"' in HTML
+    assert 'id="newsAiAccess"' in HTML
+    assert 'id="editorAiAccess"' in HTML
+    assert 'function testAIConnection()' in HTML
+    tts = HTML.split("fetch('/api/tts'",1)[1].split(');',1)[0]
+    assert 'X-VV-AI-Access' not in tts

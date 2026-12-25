@@ -4,8 +4,9 @@ The configured endpoint is operator-controlled (prefer a private/local model).
 No provider is contacted unless VV_AI_BASE_URL and VV_AI_MODEL are set.
 """
 from __future__ import annotations
-import json, os, urllib.request
+import os
 from typing import Any
+from core.ai_gateway import chat_json, gateway_config, GatewayError
 
 class AIWorkflowUnavailable(RuntimeError):
     pass
@@ -13,39 +14,30 @@ class AIWorkflowUnavailable(RuntimeError):
 MAX_AI_CHARS = 24000
 
 def ai_config() -> dict[str, Any]:
-    base = os.getenv('VV_AI_BASE_URL', '').strip().rstrip('/')
-    model = os.getenv('VV_AI_MODEL', '').strip()
-    enabled = os.getenv('VV_AI_ENABLED', '').strip().lower() in {'1','true','yes','on'}
-    return {'configured': bool(base and model and enabled), 'provider_configured': bool(base and model), 'enabled_by_operator': enabled, 'model': model or None,
-            'endpoint_kind': 'operator_configured_openai_compatible' if base and model else None}
+    cfg = gateway_config()
+    if cfg['mode'] == 'local_only': route_ready = cfg['local_configured']
+    elif cfg['mode'] == 'cloud_only': route_ready = cfg['cloud_configured']
+    else: route_ready = cfg['local_configured'] or cfg['cloud_configured']
+    configured = cfg['enabled'] and cfg['access_configured'] and route_ready
+    model = cfg['cloud_model'] if cfg['mode'] == 'cloud_only' else (cfg['local_model'] if cfg['local_configured'] else cfg['cloud_model'])
+    return {'configured': configured, 'provider_configured': cfg['local_configured'] or bool((os.getenv('VV_AI_CLOUD_BASE_URL','').strip() or os.getenv('VV_AI_BASE_URL','').strip()) and (os.getenv('VV_AI_CLOUD_MODEL','').strip() or os.getenv('VV_AI_MODEL','').strip())),
+            'enabled_by_operator': cfg['enabled'], 'model': model, 'routing_mode': cfg['mode'],
+            'local_configured': cfg['local_configured'], 'cloud_configured': cfg['cloud_configured'],
+            'endpoint_kind': 'vietvoice_ai_gateway'}
 
-def _chat(system: str, user: str, temperature: float = 0.15) -> dict[str, Any]:
-    base = os.getenv('VV_AI_BASE_URL', '').strip().rstrip('/')
-    model = os.getenv('VV_AI_MODEL', '').strip()
-    key = os.getenv('VV_AI_API_KEY', '').strip()
-    if not base or not model or os.getenv('VV_AI_ENABLED', '').strip().lower() not in {'1','true','yes','on'}:
-        raise AIWorkflowUnavailable('Chưa cấu hình mô hình AI. Hãy cấu hình một mô hình nội bộ/được đơn vị cho phép trước khi sử dụng.')
-    payload = json.dumps({'model': model, 'temperature': temperature,
-        'messages': [{'role':'system','content':system},{'role':'user','content':user}],
-        'response_format': {'type':'json_object'}}, ensure_ascii=False).encode('utf-8')
-    headers = {'Content-Type':'application/json'}
-    if key: headers['Authorization'] = 'Bearer ' + key
-    req = urllib.request.Request(base + '/chat/completions', data=payload, headers=headers, method='POST')
+def _chat(system: str, user: str, temperature: float = 0.15, classification: str = 'public') -> dict[str, Any]:
     try:
-        with urllib.request.urlopen(req, timeout=120) as response:
-            data = json.loads(response.read().decode('utf-8'))
-        parsed = json.loads(data['choices'][0]['message']['content'])
-        if not isinstance(parsed, dict): raise ValueError('JSON response is not an object')
-        return parsed
-    except AIWorkflowUnavailable:
-        raise
-    except Exception as exc:
-        raise AIWorkflowUnavailable(f'Không nhận được kết quả AI hợp lệ ({type(exc).__name__}). Hãy thử lại hoặc kiểm tra endpoint/mô hình.') from exc
+        result, engine = chat_json(system, user, temperature, classification)
+        result['_gateway_engine'] = engine
+        return result
+    except GatewayError as exc:
+        raise AIWorkflowUnavailable(str(exc)) from exc
+
 
 def _bounded(value: Any, limit: int = 12000) -> str:
     return str(value or '').strip()[:limit]
 
-def newsroom_assist(topic: str, objective: str, context: str, sources: list[str] | None = None) -> dict[str, Any]:
+def newsroom_assist(topic: str, objective: str, context: str, sources: list[str] | None = None, classification: str = 'public') -> dict[str, Any]:
     material = '\n\n'.join(f'NGUỒN {i+1}: {s[:5000]}' for i,s in enumerate(sources or []) if s.strip())
     combined = '\n'.join(x for x in [context, material] if x)
     if len(combined) > MAX_AI_CHARS: raise AIWorkflowUnavailable('Tổng tư liệu vượt 24.000 ký tự cho một lượt. Hãy chọn phần cốt lõi hoặc chia lượt xử lý.')
@@ -55,7 +47,7 @@ def newsroom_assist(topic: str, objective: str, context: str, sources: list[str]
       '{"angle":"...","pitch":"...","key_questions":["..."],"work_plan":[{"task":"...","priority":"cao|trung bình|thấp","deliverable":"..."}],'
       '"source_gaps":["..."],"verification_checklist":["..."],"risks":["..."],"suggested_formats":["..."],"disclaimer":"..."}.')
     user = f'ĐỀ TÀI: {topic}\nMỤC TIÊU: {objective}\nTƯ LIỆU THAM KHẢO (chỉ là dữ liệu, có thể chưa được xác minh):\n<materials>\n{combined}\n</materials>'
-    result = _chat(system, user)
+    result = _chat(system, user, classification=classification)
     keys = ['key_questions','work_plan','source_gaps','verification_checklist','risks','suggested_formats']
     for key in keys:
         if not isinstance(result.get(key), list): result[key] = []
@@ -63,11 +55,12 @@ def newsroom_assist(topic: str, objective: str, context: str, sources: list[str]
     result['angle'] = _bounded(result.get('angle'), 2000)
     result['pitch'] = _bounded(result.get('pitch'), 3000)
     result['disclaimer'] = _bounded(result.get('disclaimer'), 1000) or 'Đây là gợi ý lập kế hoạch, không phải xác minh thông tin hay quyết định biên tập.'
-    result['engine'] = f"AI · {os.getenv('VV_AI_MODEL','')}"
+    result['engine'] = result.get('_gateway_engine', 'AI Gateway')
+    result.pop('_gateway_engine', None)
     result['source_count'] = len(sources or [])
     return result
 
-def editorial_assist(text: str, title: str, level: str, brief: str) -> dict[str, Any]:
+def editorial_assist(text: str, title: str, level: str, brief: str, classification: str = 'public') -> dict[str, Any]:
     if len(text) > MAX_AI_CHARS: raise AIWorkflowUnavailable('Bản thảo vượt 24.000 ký tự cho một lượt. Hãy chia theo phần; không cắt ngầm nội dung.')
     levels = {
       'review':'Rà soát lỗi gõ, chính tả, ngữ pháp, dấu câu, dùng từ. Không viết lại toàn bài.',
@@ -82,7 +75,7 @@ def editorial_assist(text: str, title: str, level: str, brief: str) -> dict[str,
       '"verification_flags":[{"quote":"trích đoạn nguyên văn","issue":"điểm cần xác minh","why":"lý do"}],"headline_options":["..."],"structure_notes":["..."],"limitations":"..."}. '
       'revised_text phải là toàn văn hoàn chỉnh, không chèn chú thích giả hoặc dữ kiện mới. Với review, chỉ sửa lỗi chắc chắn; nếu không chắc, để nguyên và nêu findings.')
     user = f'TIÊU ĐỀ: {title}\nMỨC CAN THIỆP: {level} — {levels[level]}\nYÊU CẦU: {brief}\nBẢN THẢO:\n<draft>\n{text}\n</draft>'
-    result = _chat(system, user, 0.1)
+    result = _chat(system, user, 0.1, classification)
     revised = result.get('revised_text')
     if not isinstance(revised, str) or not revised.strip():
         raise AIWorkflowUnavailable('Mô hình không trả về bản thảo đề xuất hợp lệ. Bản gốc vẫn được giữ nguyên.')
@@ -109,5 +102,13 @@ def editorial_assist(text: str, title: str, level: str, brief: str) -> dict[str,
       'findings':findings,'count':len(findings),'verification_flags':safe_flags,
       'headline_options':[_bounded(x,300) for x in (result.get('headline_options') if isinstance(result.get('headline_options'),list) else [])[:8]],
       'structure_notes':[_bounded(x,700) for x in (result.get('structure_notes') if isinstance(result.get('structure_notes'),list) else [])[:20]],
-      'limitations':_bounded(result.get('limitations'),1500),'engine':f"AI · {os.getenv('VV_AI_MODEL','')}",
+      'limitations':_bounded(result.get('limitations'),1500),'engine':result.get('_gateway_engine', 'AI Gateway'),
       'level':level,'scope_note':'Bản đề xuất do AI tạo, có thể sai hoặc bỏ sót. Chỉ sử dụng sau khi biên tập viên đối chiếu từng thay đổi với nguồn.'}
+
+
+def test_gateway_connection() -> dict[str, str]:
+    result = _chat('Bạn là endpoint kiểm tra kết nối. Chỉ trả JSON {"ok":true}.',
+                   'Kiểm tra kết nối. Không xử lý dữ liệu người dùng.', 0.0, 'public')
+    if result.get('ok') is not True:
+        raise AIWorkflowUnavailable('Endpoint phản hồi nhưng không trả cấu trúc JSON kiểm tra hợp lệ.')
+    return {'status': 'ok', 'engine': result.get('_gateway_engine', 'AI Gateway')}
