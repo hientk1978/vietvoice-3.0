@@ -6,7 +6,7 @@ client = TestClient(app)
 def test_health_reports_alpha312():
     r = client.get('/health')
     assert r.status_code == 200
-    assert r.json()['version'] == '3.0.0-alpha.3.12.4'
+    assert r.json()['version'] == '3.0.0-alpha.3.13.0'
 
 def test_ai_status_is_explicit_when_not_configured(monkeypatch):
     monkeypatch.delenv('VV_AI_BASE_URL', raising=False)

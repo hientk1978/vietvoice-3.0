@@ -18,7 +18,7 @@ from core.ai_workflows import ai_config, newsroom_assist, newsroom_product_draft
 import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.12.4"
+APP_VERSION = "3.0.0-alpha.3.13.0"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -122,7 +122,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.12.4-infographic-design"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.13-reporter-data-platform"}
 
 @app.get("/api/capabilities")
 async def capabilities():
@@ -136,7 +136,7 @@ async def capabilities():
             {"id": "reading_normalization", "module": "core.reading_normalizer", "used_by": ["vietvoice_studio"]},
             {"id": "ai_workflow_gateway", "module": "core.ai_workflows", "used_by": ["newsroom", "editorial_assistant"]},
         ],
-        "workflow_tools": ["newsroom", "newsroom_task_execution", "editorial_assistant", "media_document_studio", "vietvoice_studio"],
+        "workflow_tools": ["reporter_notebook_local", "data_journalism_local_csv", "platform_status", "newsroom", "newsroom_task_execution", "editorial_assistant", "media_document_studio", "vietvoice_studio"],
         "ai_workflows": {"configured": ai_config()["configured"], "model": ai_config()["model"],
                          "newsroom": "topic_planning_task_execution_infographic_and_sample_product_draft", "editorial": "review_edit_restructure_with_editor_approval"},
         "current_primary_workflow": "editor_prepares_text_then_vietvoice_tts",
@@ -148,7 +148,7 @@ async def capabilities():
                          "ai_requires_operator_configuration": True,
                          "full_vietnamese_dictionary_spellcheck": False,
                          "recommended_current_process": "manual_editorial_review_then_tts"},
-        "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "live_stt", "file_stt", "ocr", "data_journalism", "multiuser_collaboration", "persistent_server_side_newsroom_storage"],
+        "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "live_stt", "file_stt", "ocr", "xlsx_data_import", "server_side_notebook_storage", "user_authentication_rbac", "immutable_audit_log", "multiuser_collaboration", "persistent_server_side_newsroom_storage"],
     }
 
 @app.post("/api/extract")

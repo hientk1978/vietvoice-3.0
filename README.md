@@ -1,8 +1,8 @@
-# VietVoice 3.0 – Alpha 3.12.4 · AI Newsroom, Editorial Assistant & Infographic
+# VietVoice 3.0 – Alpha 3.13.0 · AI Newsroom, Editorial Assistant & Infographic
 
 **Định vị:** Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số.
 
-## Mục tiêu Alpha 3.12.4
+## Mục tiêu Alpha 3.13.0
 
 Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất, trong khi giữ nguyên VietVoice Studio và nguyên tắc **AI hỗ trợ – biên tập viên quyết định cuối cùng**.
 
@@ -11,7 +11,7 @@ Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất
 - Hai phân hệ sử dụng chung `core/ai_workflows.py`; không có hai cổng kết nối mô hình độc lập.
 - AI không tự tìm nguồn Internet, không xác minh sự thật độc lập, không tự phê duyệt và không ghi đè bản gốc.
 
-## Chức năng Alpha 3.12.4
+## Chức năng Alpha 3.13.0
 
 ### 1. AI Newsroom
 - Tạo, mở, cập nhật trạng thái và xóa hồ sơ đề tài.
@@ -39,8 +39,9 @@ Mặc định **AI tắt**. Không nhập API key trong giao diện VietVoice. Q
 ### 4. Các phân hệ được giữ nguyên
 - Media & Document Studio: tiếp nhận PDF có lớp văn bản/DOCX/TXT/nhập trực tiếp; giữ bản gốc và bản làm việc; biên tập thủ công; kiểm tra kỹ thuật; phê duyệt và chuyển giao có kiểm tra hash.
 - VietVoice Studio: dùng nguyên văn hoặc chuẩn hóa cách đọc tùy chọn; duyệt bản đọc; Nam Minh/Hoài My; tốc độ/cao độ/âm lượng; preset Bản tin/Thuyết minh; tạo, nghe và tải MP3.
-- Sổ tay: ghi chú văn bản trong phiên.
-- Data Journalism: đọc CSV và thống kê cơ bản cục bộ.
+- **Sổ tay phóng viên số:** ghi nhận có phân loại loại tư liệu, từ khóa, trạng thái xác minh, tìm kiếm/lọc, sửa/xóa, sao lưu/khôi phục JSON; chuyển tư liệu sang hồ sơ AI Newsroom mà vẫn giữ bản ghi gốc. Lưu bằng localStorage trên trình duyệt.
+- **Data Journalism:** nhập CSV tối đa 5 MB, parser hỗ trợ dấu ngoặc kép và dấu phẩy trong trường; lập từ điển dữ liệu sơ bộ; thống kê độ đầy đủ, ô trống, dòng trùng; làm sạch bản làm việc (không ghi đè bản gốc); thống kê mô tả, biểu đồ phân bố, nhật ký thao tác; xuất CSV làm việc/JSON báo cáo; chuyển phát hiện sang Sổ tay với trạng thái cần xác minh.
+- **Nền tảng quản trị:** màn hình quan sát trạng thái API/Gateway/TTS/Media, chính sách dữ liệu, ma trận vai trò Owner/Admin/Member và danh mục năng lực chưa triển khai. Đây là bảng quan sát và thiết kế quản trị, chưa cấp quyền hoặc tạo tài khoản.
 
 ## Giới hạn và bảo mật
 
@@ -177,10 +178,10 @@ Bản này sửa đúng điểm thiếu của nút **Triển khai kế hoạch**
 4. Xem sản phẩm hiển thị dưới nhiệm vụ; tải SVG nếu là infographic.
 5. Biên tập viên đối chiếu nguồn, chỉnh sửa và tự quyết định khi nào đánh dấu hoàn thành.
 
-Kiểm thử Alpha 3.12.4: `69 passed`; kiểm tra cú pháp Python và JavaScript đạt. Kiểm thử AI dùng mô hình giả lập trong test, không thay thế việc chạy thử Gemini thật sau khi deploy.
+Kiểm thử Alpha 3.13.0: `71 passed`; kiểm tra cú pháp Python và JavaScript đạt. Kiểm thử AI dùng mô hình giả lập trong test, không thay thế việc chạy thử Gemini thật sau khi deploy.
 
 
-## Alpha 3.12.4 – nâng cấp thiết kế infographic báo chí
+## Alpha 3.13.0 – nâng cấp thiết kế infographic báo chí
 
 - Thay mẫu SVG dạng các thẻ chữ đơn giản bằng bố cục infographic dọc: tiêu đề phân cấp, vùng nguyên tắc nhận diện, lưới 2 cột, đánh số nhóm dấu hiệu, bảng hành động ba bước, bộ pictogram SVG theo nhóm dấu hiệu và chú thích biên tập.
 - Nội dung trong SVG được escape an toàn; văn bản dài được ngắt dòng, không phụ thuộc ảnh bên ngoài.
@@ -188,3 +189,19 @@ Kiểm thử Alpha 3.12.4: `69 passed`; kiểm tra cú pháp Python và JavaScri
 - SVG vector có thể phóng to, tải xuống và tiếp tục chỉnh sửa; bổ sung xuất PNG ngay trên trình duyệt để dùng trên báo điện tử/mạng xã hội.
 - Kiểm thử bổ sung xác nhận cấu trúc XML, phân cấp thông tin, các bước hành động và escape nội dung.
 - Đây vẫn là bản thiết kế mẫu do AI tạo; biên tập viên phải đối chiếu nguồn và duyệt trước khi phát hành.
+
+
+## Alpha 3.13.0 – Sổ tay phóng viên số, Data Journalism và Nền tảng quản trị
+
+### Luồng dữ liệu thiết kế
+1. **Sổ tay → AI Newsroom:** ghi nhận tư liệu ban đầu, phân loại và đánh dấu trạng thái; khi chuyển sang đề tài, hệ thống tạo bản tham chiếu trong hồ sơ nguồn, không xóa bản ghi Sổ tay.
+2. **Data Journalism → Sổ tay → AI Newsroom:** CSV được đọc và xử lý cục bộ; bản gốc bất biến trong phiên, thao tác làm sạch trên bản làm việc; nhật ký phương pháp và thống kê được chuyển sang Sổ tay ở trạng thái cần xác minh. Biên tập viên có thể tiếp tục đưa nguồn vào đề tài.
+3. **AI Newsroom → Media & Document Studio → Editorial Assistant / VietVoice:** tư liệu đã tổ chức theo đề tài; bản thảo/đầu ra phải qua kiểm tra và phê duyệt phù hợp trước khi chuyển tiếp. Không bỏ qua Clean Gate.
+4. **Nền tảng quản trị:** quan sát trạng thái và công bố minh bạch khoảng cách giữa năng lực đã tích hợp với năng lực còn là thiết kế.
+
+### Giới hạn cần hiểu đúng
+- Sổ tay và dự án Newsroom vẫn lưu cục bộ trong trình duyệt; không có đồng bộ thiết bị, chia sẻ nhóm hay sao lưu máy chủ. Hãy xuất JSON định kỳ nếu cần lưu giữ.
+- Data Journalism bản này chỉ nhận CSV; chưa hỗ trợ XLSX, PDF, cơ sở dữ liệu, ghép bảng nâng cao, kiểm định thống kê, bản đồ, AI phân tích hoặc kết luận tự động. Parser và kiểu dữ liệu suy đoán cần kiểm tra với dữ liệu thực tế.
+- Biểu đồ chỉ mô tả phân bố; không suy diễn quan hệ nhân quả. Các giá trị ngoại lai, mẫu thiếu, định nghĩa trường và tính đại diện cần biên tập viên kiểm chứng.
+- Nền tảng quản trị chưa có đăng nhập, RBAC thực thi ở API, ủy quyền/thu hồi, audit log bất biến, quản lý tài khoản, lưu trữ riêng tư hoặc cấu hình hệ thống từ giao diện. Ma trận quyền trong UI chỉ là thiết kế mục tiêu.
+- Không sử dụng bản Render công khai này với tài liệu nghiệp vụ, dữ liệu nhạy cảm hoặc thông tin thuộc phạm vi hạn chế.
