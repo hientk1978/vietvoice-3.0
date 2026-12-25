@@ -18,7 +18,7 @@ def ai_config() -> dict[str, Any]:
     if cfg['mode'] == 'local_only': route_ready = cfg['local_configured']
     elif cfg['mode'] == 'cloud_only': route_ready = cfg['cloud_configured']
     else: route_ready = cfg['local_configured'] or cfg['cloud_configured']
-    configured = cfg['enabled'] and cfg['access_configured'] and route_ready
+    configured = cfg['enabled'] and route_ready
     model = cfg['cloud_model'] if cfg['mode'] == 'cloud_only' else (cfg['local_model'] if cfg['local_configured'] else cfg['cloud_model'])
     return {'configured': configured, 'provider_configured': cfg['local_configured'] or bool((os.getenv('VV_AI_CLOUD_BASE_URL','').strip() or os.getenv('VV_AI_BASE_URL','').strip()) and (os.getenv('VV_AI_CLOUD_MODEL','').strip() or os.getenv('VV_AI_MODEL','').strip())),
             'enabled_by_operator': cfg['enabled'], 'model': model, 'routing_mode': cfg['mode'],

@@ -17,7 +17,7 @@ def local_server():
     server.shutdown(); thread.join()
 
 def setup_local(monkeypatch, url):
-    monkeypatch.setenv('VV_AI_ENABLED','true'); monkeypatch.setenv('VV_AI_ACCESS_TOKEN','test-access-token'); monkeypatch.setenv('VV_AI_ROUTING_MODE','hybrid')
+    monkeypatch.setenv('VV_AI_ENABLED','true'); monkeypatch.setenv('VV_AI_ROUTING_MODE','hybrid')
     monkeypatch.setenv('VV_AI_ALLOW_PRIVATE_ENDPOINT','true'); monkeypatch.setenv('VV_AI_LOCAL_BASE_URL',url)
     monkeypatch.setenv('VV_AI_LOCAL_MODEL','test-local'); monkeypatch.delenv('VV_AI_CLOUD_BASE_URL',raising=False)
     monkeypatch.delenv('VV_AI_BASE_URL',raising=False); monkeypatch.delenv('VV_AI_CLOUD_ALLOWED_HOSTS',raising=False)
@@ -28,7 +28,7 @@ def test_local_endpoint_real_http_roundtrip(monkeypatch, local_server):
     assert result=={'ok':True,'echo':'test-local'} and 'LOCAL' in engine
 
 def test_internal_never_uses_cloud(monkeypatch):
-    monkeypatch.setenv('VV_AI_ENABLED','true'); monkeypatch.setenv('VV_AI_ACCESS_TOKEN','test-access-token'); monkeypatch.setenv('VV_AI_CLOUD_BASE_URL','https://api.example.test/v1')
+    monkeypatch.setenv('VV_AI_ENABLED','true'); monkeypatch.setenv('VV_AI_CLOUD_BASE_URL','https://api.example.test/v1')
     monkeypatch.setenv('VV_AI_CLOUD_MODEL','cloud'); monkeypatch.setenv('VV_AI_CLOUD_ALLOWED_HOSTS','api.example.test')
     monkeypatch.delenv('VV_AI_LOCAL_BASE_URL',raising=False); monkeypatch.delenv('VV_AI_LOCAL_MODEL',raising=False)
     with pytest.raises(GatewayError,match='chỉ được xử lý bằng mô hình nội bộ'):
@@ -40,24 +40,26 @@ def test_restricted_data_is_rejected(monkeypatch):
         chat_json('s','u',classification='restricted')
 
 def test_cloud_requires_https_and_allowlist(monkeypatch):
-    monkeypatch.setenv('VV_AI_ENABLED','true'); monkeypatch.setenv('VV_AI_ACCESS_TOKEN','test-access-token'); monkeypatch.setenv('VV_AI_ROUTING_MODE','cloud_only')
+    monkeypatch.setenv('VV_AI_ENABLED','true'); monkeypatch.setenv('VV_AI_ROUTING_MODE','cloud_only')
     monkeypatch.setenv('VV_AI_CLOUD_BASE_URL','http://api.example.test/v1'); monkeypatch.setenv('VV_AI_CLOUD_MODEL','cloud')
     monkeypatch.setenv('VV_AI_CLOUD_ALLOWED_HOSTS','api.example.test')
     with pytest.raises(GatewayError,match='HTTPS'):
         chat_json('s','u',classification='public')
 
 def test_missing_endpoint_fails_closed(monkeypatch):
-    monkeypatch.setenv('VV_AI_ENABLED','true'); monkeypatch.setenv('VV_AI_ACCESS_TOKEN','test-access-token'); monkeypatch.delenv('VV_AI_LOCAL_BASE_URL',raising=False)
+    monkeypatch.setenv('VV_AI_ENABLED','true'); monkeypatch.delenv('VV_AI_LOCAL_BASE_URL',raising=False)
     monkeypatch.delenv('VV_AI_CLOUD_BASE_URL',raising=False); monkeypatch.delenv('VV_AI_BASE_URL',raising=False)
     with pytest.raises(GatewayError): chat_json('s','u')
 
-def test_gateway_config_requires_access_token(monkeypatch, local_server):
+def test_gateway_does_not_require_session_access_token(monkeypatch, local_server):
     setup_local(monkeypatch,local_server)
     monkeypatch.delenv('VV_AI_ACCESS_TOKEN',raising=False)
-    assert gateway_config()['access_configured'] is False
+    assert gateway_config()['access_configured'] is True
+    result, _ = chat_json('system','hello',classification='public')
+    assert result['ok'] is True
 
 def test_local_endpoint_blocks_cloud_metadata_ip(monkeypatch):
-    monkeypatch.setenv('VV_AI_ENABLED','true'); monkeypatch.setenv('VV_AI_ACCESS_TOKEN','test-access-token')
+    monkeypatch.setenv('VV_AI_ENABLED','true')
     monkeypatch.setenv('VV_AI_ALLOW_PRIVATE_ENDPOINT','true'); monkeypatch.setenv('VV_AI_LOCAL_BASE_URL','http://169.254.169.254/latest')
     monkeypatch.setenv('VV_AI_LOCAL_MODEL','test-local')
     with pytest.raises(GatewayError,match='chưa được cho phép'):

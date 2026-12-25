@@ -96,12 +96,14 @@ Trích script từ `static/index.html` và chạy `node --check` để kiểm tr
 ### Điều kiện để AI thực sự chạy
 Cần cấu hình `VV_AI_ENABLED=true`, `VV_AI_BASE_URL`, `VV_AI_MODEL` và tùy chọn `VV_AI_API_KEY` ở môi trường máy chủ. Chỉ dùng endpoint nội bộ/được đơn vị cho phép. **Không bật AI trên Render công khai chưa có xác thực và kiểm soát truy cập phù hợp**; rate limit hiện tại không thay thế xác thực. Nếu chưa cấu hình, các nút sẽ đưa ra thông báo rõ ràng nhưng không tạo nội dung giả.
 
-## Alpha 3.10 – VietVoice AI Gateway (hybrid, fail-closed)
+## Alpha 3.11 – VietVoice AI Gateway (hybrid, fail-closed; no session key prompt)
 
-Alpha 3.10 routes AI Newsroom and Editorial Assistant through `core/ai_gateway.py`.
-The browser never receives the provider API key. AI workflow requests require a separate
-operator-issued `VV_AI_ACCESS_TOKEN` in the `X-VV-AI-Access` request header. The UI asks
-for this token per browser session and does not persist it.
+Alpha 3.11 routes AI Newsroom and Editorial Assistant through `core/ai_gateway.py`.
+The browser never receives the provider API key and no longer asks the editor to enter a
+separate session access token. Provider credentials remain server-side in Render Environment.
+AI POST routes reject cross-origin browser requests and retain per-IP throttling plus the
+Gateway daily-call cap. These controls reduce casual abuse but are NOT authentication or RBAC;
+the public Render application remains reachable by anyone who can access its URL.
 
 ### Routing policy
 - `VV_AI_ROUTING_MODE=hybrid`: public material uses the local endpoint when configured;
@@ -119,7 +121,6 @@ for this token per browser session and does not persist it.
 Set secrets only in Render Dashboard → Environment. Do not put them in GitHub or `.env`.
 Required to enable AI:
 - `VV_AI_ENABLED=true`
-- `VV_AI_ACCESS_TOKEN` (long random secret, separate from provider API key)
 - one configured model path:
   - local: `VV_AI_LOCAL_BASE_URL`, `VV_AI_LOCAL_MODEL`, `VV_AI_ALLOW_PRIVATE_ENDPOINT=true`; or
   - cloud: `VV_AI_CLOUD_BASE_URL`, `VV_AI_CLOUD_MODEL`, `VV_AI_CLOUD_ALLOWED_HOSTS`, `VV_AI_CLOUD_API_KEY` (if required).
@@ -129,8 +130,11 @@ For a cloud model, the provider hostname must be explicitly allowlisted. The leg
 still require `VV_AI_CLOUD_ALLOWED_HOSTS` and HTTPS.
 
 ### Important limitations
-- This Alpha does not implement user accounts/roles or a distributed rate limiter. The
-  AI access token is an additional gate, not a replacement for full authentication/RBAC.
+- This Alpha does not implement user accounts/roles or a distributed rate limiter. Same-origin
+  checks and best-effort rate limits are not authentication/RBAC. Anyone who can access the
+  public Render URL may attempt to use the public AI route; configure provider quotas and
+  keep the daily Gateway cap conservative. For private newsroom use, add proper sign-in or
+  an access proxy before enabling AI on a public deployment.
 - Daily request budget is a best-effort single-process guard on ephemeral `/tmp`; it resets
   on restart and is not a billing meter. Provider billing limits must also be configured.
 - Hybrid mode is local-first for public material when local is configured; it does not

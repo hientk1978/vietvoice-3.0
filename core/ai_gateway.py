@@ -54,7 +54,7 @@ def gateway_config() -> dict:
     cloud_base=os.getenv('VV_AI_CLOUD_BASE_URL','').strip() or os.getenv('VV_AI_BASE_URL','').strip()
     cloud_model=cloud_model or (os.getenv('VV_AI_MODEL','').strip() if cloud_base else '')
     local_base=os.getenv('VV_AI_LOCAL_BASE_URL','').strip()
-    return {'enabled':enabled,'mode':mode,'access_configured':bool(os.getenv('VV_AI_ACCESS_TOKEN','').strip()),'local_configured':bool(local_base and local_model),
+    return {'enabled':enabled,'mode':mode,'access_configured':True,'local_configured':bool(local_base and local_model),
             'cloud_configured':bool(cloud_base and cloud_model and os.getenv('VV_AI_CLOUD_ALLOWED_HOSTS','').strip()),
             'local_model':local_model or None,'cloud_model':cloud_model or None}
 
@@ -63,7 +63,6 @@ def _select(classification: str):
     if classification=='restricted': raise GatewayError('Dữ liệu nhạy cảm/hạn chế không được xử lý qua AI Gateway của bản triển khai này.')
     cfg=gateway_config()
     if not cfg['enabled']: raise GatewayError('AI Gateway đang tắt. Cần VV_AI_ENABLED=true.')
-    if not cfg['access_configured']: raise GatewayError('Chưa cấu hình VV_AI_ACCESS_TOKEN để bảo vệ các API AI trên ứng dụng công khai.')
     if classification=='internal' or cfg['mode']=='local_only':
         if not cfg['local_configured']: raise GatewayError('Dữ liệu nội bộ chỉ được xử lý bằng mô hình nội bộ đã cấu hình; hiện chưa có endpoint nội bộ.')
         return _endpoint('VV_AI_LOCAL_BASE_URL', True), cfg['local_model'], os.getenv('VV_AI_LOCAL_API_KEY','').strip(), 'local'

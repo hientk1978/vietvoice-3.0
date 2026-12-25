@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException, UploadFile, File, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from urllib.parse import urlparse
 
 from core.document_service import DocumentProcessingError, extract_document_text
 from core.reading_normalizer import normalize_reading_text
@@ -17,7 +18,7 @@ from core.ai_workflows import ai_config, newsroom_assist, editorial_assist, test
 import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.10"
+APP_VERSION = "3.0.0-alpha.3.11"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -103,7 +104,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.10-ai-gateway-hybrid"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.11-no-session-key"}
 
 @app.get("/api/capabilities")
 async def capabilities():
@@ -203,10 +204,19 @@ async def ai_test(request: Request):
         raise HTTPException(503, str(exc)) from exc
 
 def enforce_ai_access(request: Request):
-    expected = os.getenv("VV_AI_ACCESS_TOKEN", "").strip()
-    supplied = request.headers.get("x-vv-ai-access", "").strip()
-    if not expected or not secrets.compare_digest(expected, supplied):
-        raise HTTPException(401, "Thiếu hoặc sai mã truy cập AI. Nhập mã truy cập do quản trị viên cấp; không dùng API key của nhà cung cấp tại trình duyệt.")
+    """No per-session key prompt. Reject cross-origin browser posts as a CSRF guard.
+
+    This is not user authentication: the Render app remains publicly reachable.
+    IP throttling and the Gateway daily cap are additional abuse controls only.
+    """
+    origin = request.headers.get("origin")
+    if not origin:
+        raise HTTPException(403, "Thiếu Origin của yêu cầu. Hãy mở VietVoice từ đúng địa chỉ ứng dụng.")
+    parsed = urlparse(origin)
+    host = request.headers.get("host", "").split(":", 1)[0].lower()
+    origin_host = (parsed.hostname or "").lower()
+    if parsed.scheme not in {"https", "http"} or not host or origin_host != host:
+        raise HTTPException(403, "Yêu cầu AI chỉ được chấp nhận từ giao diện cùng nguồn VietVoice.")
 
 def enforce_ai_rate_limit(request: Request):
     # Best-effort in-memory guard. Not a substitute for authentication or a shared rate limiter.
@@ -241,7 +251,7 @@ async def editorial_capabilities():
     config = ai_config()
     return {"local_engine": True, "ai_engine": config["configured"],
             "ai_model": config["model"], "gateway": "VietVoice AI Gateway",
-            "privacy_note": "AI chỉ được gọi qua Gateway có mã truy cập; dữ liệu hạn chế bị từ chối."}
+            "privacy_note": "AI gọi qua Gateway phía máy chủ; không yêu cầu mã phiên ở trình duyệt; dữ liệu hạn chế bị từ chối."}
 
 @app.post("/api/media/editorial-review")
 async def media_editorial_review(req: MediaAIReviewRequest, request: Request):
