@@ -8,7 +8,7 @@ client = TestClient(app)
 def test_alpha313_health_and_capabilities():
     health = client.get('/health')
     assert health.status_code == 200
-    assert health.json()['version'] == '3.0.0-alpha.3.13.0'
+    assert health.json()['version'] == '3.0.0-alpha.3.14.0'
     caps = client.get('/api/capabilities').json()
     assert 'reporter_notebook_local' in caps['workflow_tools']
     assert 'data_journalism_local_csv' in caps['workflow_tools']

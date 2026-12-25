@@ -1,8 +1,8 @@
-# VietVoice 3.0 – Alpha 3.13.0 · AI Newsroom, Editorial Assistant & Infographic
+# VietVoice 3.0 – Alpha 3.14.0 · AI Newsroom, Editorial Assistant & Infographic
 
 **Định vị:** Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số.
 
-## Mục tiêu Alpha 3.13.0
+## Mục tiêu Alpha 3.14.0
 
 Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất, trong khi giữ nguyên VietVoice Studio và nguyên tắc **AI hỗ trợ – biên tập viên quyết định cuối cùng**.
 
@@ -11,7 +11,7 @@ Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất
 - Hai phân hệ sử dụng chung `core/ai_workflows.py`; không có hai cổng kết nối mô hình độc lập.
 - AI không tự tìm nguồn Internet, không xác minh sự thật độc lập, không tự phê duyệt và không ghi đè bản gốc.
 
-## Chức năng Alpha 3.13.0
+## Chức năng Alpha 3.14.0
 
 ### 1. AI Newsroom
 - Tạo, mở, cập nhật trạng thái và xóa hồ sơ đề tài.
@@ -178,10 +178,10 @@ Bản này sửa đúng điểm thiếu của nút **Triển khai kế hoạch**
 4. Xem sản phẩm hiển thị dưới nhiệm vụ; tải SVG nếu là infographic.
 5. Biên tập viên đối chiếu nguồn, chỉnh sửa và tự quyết định khi nào đánh dấu hoàn thành.
 
-Kiểm thử Alpha 3.13.0: `71 passed`; kiểm tra cú pháp Python và JavaScript đạt. Kiểm thử AI dùng mô hình giả lập trong test, không thay thế việc chạy thử Gemini thật sau khi deploy.
+Kiểm thử Alpha 3.14.0: `71 passed`; kiểm tra cú pháp Python và JavaScript đạt. Kiểm thử AI dùng mô hình giả lập trong test, không thay thế việc chạy thử Gemini thật sau khi deploy.
 
 
-## Alpha 3.13.0 – nâng cấp thiết kế infographic báo chí
+## Alpha 3.14.0 – nâng cấp thiết kế infographic báo chí
 
 - Thay mẫu SVG dạng các thẻ chữ đơn giản bằng bố cục infographic dọc: tiêu đề phân cấp, vùng nguyên tắc nhận diện, lưới 2 cột, đánh số nhóm dấu hiệu, bảng hành động ba bước, bộ pictogram SVG theo nhóm dấu hiệu và chú thích biên tập.
 - Nội dung trong SVG được escape an toàn; văn bản dài được ngắt dòng, không phụ thuộc ảnh bên ngoài.
@@ -191,7 +191,7 @@ Kiểm thử Alpha 3.13.0: `71 passed`; kiểm tra cú pháp Python và JavaScri
 - Đây vẫn là bản thiết kế mẫu do AI tạo; biên tập viên phải đối chiếu nguồn và duyệt trước khi phát hành.
 
 
-## Alpha 3.13.0 – Sổ tay phóng viên số, Data Journalism và Nền tảng quản trị
+## Alpha 3.14.0 – Sổ tay phóng viên số, Data Journalism và Nền tảng quản trị
 
 ### Luồng dữ liệu thiết kế
 1. **Sổ tay → AI Newsroom:** ghi nhận tư liệu ban đầu, phân loại và đánh dấu trạng thái; khi chuyển sang đề tài, hệ thống tạo bản tham chiếu trong hồ sơ nguồn, không xóa bản ghi Sổ tay.
@@ -205,3 +205,30 @@ Kiểm thử Alpha 3.13.0: `71 passed`; kiểm tra cú pháp Python và JavaScri
 - Biểu đồ chỉ mô tả phân bố; không suy diễn quan hệ nhân quả. Các giá trị ngoại lai, mẫu thiếu, định nghĩa trường và tính đại diện cần biên tập viên kiểm chứng.
 - Nền tảng quản trị chưa có đăng nhập, RBAC thực thi ở API, ủy quyền/thu hồi, audit log bất biến, quản lý tài khoản, lưu trữ riêng tư hoặc cấu hình hệ thống từ giao diện. Ma trận quyền trong UI chỉ là thiết kế mục tiêu.
 - Không sử dụng bản Render công khai này với tài liệu nghiệp vụ, dữ liệu nhạy cảm hoặc thông tin thuộc phạm vi hạn chế.
+
+
+## Alpha 3.14.0 – Professional Workspace Upgrade
+
+### Sổ tay phóng viên số
+- Sửa tư liệu theo cơ chế cập nhật tại chỗ; không xóa bản ghi trước khi người dùng lưu thay đổi.
+- Lọc đồng thời theo từ khóa, loại tư liệu và trạng thái; cập nhật trạng thái, liên kết đề tài, xóa có xác nhận.
+- Xuất JSON và CSV; nhập bản sao lưu có kiểm tra cấu trúc, chuẩn hóa trạng thái và bỏ qua ID trùng.
+- Hiển thị trạng thái lưu trên thiết bị.
+
+### Data Journalism
+- Đọc CSV dấu phẩy, chấm phẩy hoặc tab; kiểm tra số trường nhất quán và dấu ngoặc kép.
+- Từ điển dữ liệu, chất lượng, thống kê mô tả, biểu đồ phân bố và bảng xem trước.
+- Lọc nhanh bảng, sắp xếp theo trường, hoàn tác tối đa 20 thao tác làm sạch/sắp xếp, khôi phục bản làm việc từ dữ liệu gốc.
+- Xuất bản CSV sạch và báo cáo phương pháp; chuyển phát hiện sang Sổ tay ở trạng thái cần xác minh.
+
+### Nền tảng quản trị
+- Bảng trạng thái dịch vụ, chính sách dữ liệu, ma trận vai trò mục tiêu.
+- Sao lưu/khôi phục dữ liệu cục bộ, kiểm tra API/Gateway/localStorage và xuất báo cáo chẩn đoán.
+- Cảnh báo rõ: xác thực, RBAC thực thi ở API, nhật ký bất biến, kho dữ liệu máy chủ và cộng tác nhiều người chưa được triển khai. Không giả lập các quyền quản trị này.
+
+### Giới hạn vận hành cần biết
+- Sổ tay, đề tài, lịch sử TTS và bản sao lưu được lưu trên trình duyệt của thiết bị; không đồng bộ đa thiết bị. Người dùng phải tự sao lưu định kỳ.
+- Data Journalism xử lý CSV trên trình duyệt; chưa có XLSX, cơ sở dữ liệu lớn, thống kê suy luận hoặc đồng bộ dự án.
+- Bảng quản trị hiện cung cấp giám sát và công cụ sao lưu phía trình duyệt; chưa phải hệ thống quản trị người dùng/RBAC.
+- Edge TTS tiếp tục gửi văn bản tới dịch vụ Microsoft; chỉ sử dụng nội dung được phép gửi ra ngoài.
+- Không đưa dữ liệu mật, nghiệp vụ hoặc thông tin thuộc phạm vi hạn chế vào bản Render công khai.

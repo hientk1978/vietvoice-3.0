@@ -18,7 +18,7 @@ from core.ai_workflows import ai_config, newsroom_assist, newsroom_product_draft
 import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.13.0"
+APP_VERSION = "3.0.0-alpha.3.14.0"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -122,7 +122,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.13-reporter-data-platform"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.14-professional-workspace"}
 
 @app.get("/api/capabilities")
 async def capabilities():
@@ -148,7 +148,7 @@ async def capabilities():
                          "ai_requires_operator_configuration": True,
                          "full_vietnamese_dictionary_spellcheck": False,
                          "recommended_current_process": "manual_editorial_review_then_tts"},
-        "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "live_stt", "file_stt", "ocr", "xlsx_data_import", "server_side_notebook_storage", "user_authentication_rbac", "immutable_audit_log", "multiuser_collaboration", "persistent_server_side_newsroom_storage"],
+        "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "live_stt", "file_stt", "ocr", "xlsx_data_import", "server_side_notebook_storage", "user_authentication_rbac", "immutable_audit_log", "multiuser_collaboration", "persistent_server_side_newsroom_storage", "server_side_data_workspace", "admin_role_enforcement"],
     }
 
 @app.post("/api/extract")
