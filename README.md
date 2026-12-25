@@ -31,21 +31,10 @@ Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất
 - Kết quả AI có thể sai, bỏ sót hoặc làm thay đổi sắc thái; phải đối chiếu nguồn và duyệt thủ công.
 
 ### 3. Cấu hình AI dùng chung (opt-in)
-Mặc định **AI tắt**. Không có endpoint hoặc mô hình nào được gọi nếu chưa bật rõ ràng.
+Mặc định **AI tắt**. Không nhập API key trong giao diện VietVoice. Quản trị viên cấu hình thông tin nhà cung cấp tại Render Dashboard → Environment; trình duyệt chỉ gọi Gateway của VietVoice. Xem mục **VietVoice AI Gateway** ở cuối tài liệu để dùng đúng bộ biến `VV_AI_CLOUD_*` hoặc `VV_AI_LOCAL_*`.
 
-Các biến môi trường máy chủ:
-
-```env
-VV_AI_ENABLED=true
-VV_AI_BASE_URL=http://127.0.0.1:11434/v1
-VV_AI_MODEL=qwen2.5:14b-instruct
-VV_AI_API_KEY=
-```
-
-- Ví dụ trên phù hợp khi ứng dụng và Ollama chạy trong cùng môi trường/máy. Nếu VietVoice chạy trên Render, `127.0.0.1` là máy/container Render, **không phải máy tính cá nhân của người dùng**. Cần endpoint riêng tư được phép và có thể truy cập từ Render, hoặc chạy VietVoice cùng mạng với mô hình nội bộ.
-- Không đặt API key trong HTML, JavaScript, GitHub hoặc biến môi trường công khai. Chỉ cấu hình ở môi trường máy chủ.
-- **Không bật AI trên bản Render công khai hiện chưa có đăng nhập/xác thực.** Giới hạn 8 lượt/5 phút/IP là hàng rào best-effort, không thay thế xác thực, phân quyền hoặc rate limiter dùng chung nhiều tiến trình.
-- Nếu endpoint AI là dịch vụ bên ngoài, văn bản gửi đi sẽ rời khỏi máy chủ VietVoice. Chỉ gửi nội dung được phép; tuyệt đối không gửi tài liệu mật, nghiệp vụ, nhạy cảm hoặc thuộc phạm vi hạn chế.
+- Không đặt API key trong HTML, JavaScript, GitHub hoặc tệp `.env` được đưa lên kho mã.
+- Bản Render công khai chưa có đăng nhập/RBAC đầy đủ. Không bật AI cho nội dung nội bộ hoặc nhạy cảm trên dịch vụ công khai; tuyệt đối không gửi tài liệu mật, nghiệp vụ hoặc thông tin thuộc phạm vi hạn chế tới dịch vụ AI bên ngoài.
 
 ### 4. Các phân hệ được giữ nguyên
 - Media & Document Studio: tiếp nhận PDF có lớp văn bản/DOCX/TXT/nhập trực tiếp; giữ bản gốc và bản làm việc; biên tập thủ công; kiểm tra kỹ thuật; phê duyệt và chuyển giao có kiểm tra hash.
