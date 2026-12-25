@@ -69,3 +69,30 @@ def test_newsroom_work_plan_normalizes_model_task_variants(monkeypatch):
         {'task': 'Hoàn thiện đề cương', 'priority': 'Cao', 'deliverable': ''},
         {'task': 'Không có tên tác vụ', 'priority': 'Trung bình', 'deliverable': ''},
     ]
+
+
+def test_newsroom_execute_infographic_builds_svg(monkeypatch):
+    monkeypatch.setattr(ai_workflows, '_chat', lambda *args, **kwargs: {
+        'title':'Nhận diện dấu hiệu lừa đảo', 'subtitle':'5 dấu hiệu cần cảnh giác',
+        'sections':[{'heading':'Thúc ép chuyển tiền','body':'Yêu cầu chuyển tiền ngay, không cho thời gian kiểm tra.'},
+                    {'heading':'Xin mã OTP','body':'Đề nghị cung cấp OTP hoặc mật khẩu.'}],
+        'takeaway':'Bình tĩnh, dừng giao dịch và kiểm tra qua kênh chính thức.',
+        'missing_information':['Số liệu chính thức nếu muốn đưa vào'],
+        'verification_points':['Đối chiếu khuyến cáo từ cơ quan có thẩm quyền']})
+    result = ai_workflows.newsroom_execute_task('Cảnh báo lừa đảo', 'Thông tin phòng ngừa',
+        'Thiết kế infographic tóm tắt các dấu hiệu nhận biết lừa đảo', 'Infographic 5 dấu hiệu', '', [], 'public')
+    assert result['artifact_type'] == 'infographic_svg'
+    assert result['svg'].startswith('<svg')
+    assert 'Thúc ép chuyển tiền' in result['svg']
+    assert 'Nhận diện dấu hiệu lừa đảo' in result['svg']
+    assert result['status'] == 'sample_artifact'
+
+
+def test_newsroom_execute_generic_task_returns_work_product(monkeypatch):
+    monkeypatch.setattr(ai_workflows, '_chat', lambda *args, **kwargs: {
+        'title':'Bảng câu hỏi xác minh', 'summary':'Khung câu hỏi',
+        'content':'1. Nguồn thông tin là gì?', 'sections':[],
+        'missing_information':['Tên đầu mối'], 'verification_points':['Kiểm tra tài liệu gốc']})
+    result = ai_workflows.newsroom_execute_task('Đề tài A', '', 'Xây dựng câu hỏi xác minh', '', '', [], 'public')
+    assert result['artifact_type'] == 'text_work_product'
+    assert 'Nguồn thông tin' in result['content']

@@ -14,11 +14,11 @@ from core.document_service import DocumentProcessingError, extract_document_text
 from core.reading_normalizer import normalize_reading_text
 from core.text_processing import clean_text, normalize_pdf_text, safe_filename, split_text
 from core.proofreading import proofread
-from core.ai_workflows import ai_config, newsroom_assist, newsroom_product_draft, editorial_assist, test_gateway_connection, AIWorkflowUnavailable
+from core.ai_workflows import ai_config, newsroom_assist, newsroom_product_draft, newsroom_execute_task, editorial_assist, test_gateway_connection, AIWorkflowUnavailable
 import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.12.2"
+APP_VERSION = "3.0.0-alpha.3.12.3"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
@@ -70,6 +70,15 @@ class NewsroomProductRequest(BaseModel):
     product_type: str = Field(default="tin phản ánh", max_length=80)
     data_classification: str = Field(pattern='^(public|internal|restricted)$')
 
+class NewsroomTaskExecuteRequest(BaseModel):
+    topic: str = Field(min_length=2, max_length=300)
+    objective: str = Field(default="", max_length=2000)
+    task_title: str = Field(min_length=2, max_length=500)
+    deliverable: str = Field(default="", max_length=2000)
+    context: str = Field(default="", max_length=MAX_CHARS)
+    sources: list[str] = Field(default_factory=list, max_length=10)
+    data_classification: str = Field(pattern='^(public|internal|restricted)$')
+
 class EditorialAssistRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
     title: str = Field(default="", max_length=500)
@@ -113,7 +122,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.12.1-render-fix"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.12.3-task-execution"}
 
 @app.get("/api/capabilities")
 async def capabilities():
@@ -127,9 +136,9 @@ async def capabilities():
             {"id": "reading_normalization", "module": "core.reading_normalizer", "used_by": ["vietvoice_studio"]},
             {"id": "ai_workflow_gateway", "module": "core.ai_workflows", "used_by": ["newsroom", "editorial_assistant"]},
         ],
-        "workflow_tools": ["newsroom", "editorial_assistant", "media_document_studio", "vietvoice_studio"],
+        "workflow_tools": ["newsroom", "newsroom_task_execution", "editorial_assistant", "media_document_studio", "vietvoice_studio"],
         "ai_workflows": {"configured": ai_config()["configured"], "model": ai_config()["model"],
-                         "newsroom": "topic_planning_deployment_tracking_and_sample_product_draft", "editorial": "review_edit_restructure_with_editor_approval"},
+                         "newsroom": "topic_planning_task_execution_infographic_and_sample_product_draft", "editorial": "review_edit_restructure_with_editor_approval"},
         "current_primary_workflow": "editor_prepares_text_then_vietvoice_tts",
         "tts_voices": ["vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"],
         "tts_provider": "Edge TTS (online; text is sent to Microsoft service)",
@@ -245,6 +254,15 @@ async def newsroom_assist_api(req: NewsroomAssistRequest, request: Request):
         return await asyncio.to_thread(newsroom_assist, req.topic, req.objective, req.context, req.sources, req.data_classification)
     except AIWorkflowUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
+
+@app.post("/api/newsroom/execute-task")
+async def newsroom_execute_task_api(req: NewsroomTaskExecuteRequest, request: Request):
+    enforce_ai_access(request)
+    enforce_ai_rate_limit(request)
+    try:
+        return await asyncio.to_thread(newsroom_execute_task, req.topic, req.objective, req.task_title, req.deliverable, req.context, req.sources, req.data_classification)
+    except AIWorkflowUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 @app.post("/api/newsroom/product")
 async def newsroom_product_api(req: NewsroomProductRequest, request: Request):

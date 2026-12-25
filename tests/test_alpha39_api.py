@@ -6,7 +6,7 @@ client = TestClient(app)
 def test_health_reports_alpha312():
     r = client.get('/health')
     assert r.status_code == 200
-    assert r.json()['version'] == '3.0.0-alpha.3.12.2'
+    assert r.json()['version'] == '3.0.0-alpha.3.12.3'
 
 def test_ai_status_is_explicit_when_not_configured(monkeypatch):
     monkeypatch.delenv('VV_AI_BASE_URL', raising=False)
@@ -53,3 +53,17 @@ def test_ai_routes_reject_cross_origin_posts():
 def test_ai_workflow_requires_explicit_data_classification(monkeypatch):
     response = client.post('/api/newsroom/assist', headers={'Origin':'http://testserver'}, json={'topic':'Đề tài thử'})
     assert response.status_code == 422
+
+
+def test_newsroom_execute_task_endpoint_returns_infographic(monkeypatch):
+    import app as app_module
+    monkeypatch.setattr(app_module, "enforce_ai_access", lambda request: None)
+    monkeypatch.setattr(app_module, "newsroom_execute_task", lambda *args: {
+        "title":"Nhận diện lừa đảo", "artifact_type":"infographic_svg",
+        "svg":"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>", "status":"sample_artifact"})
+    response = client.post('/api/newsroom/execute-task', headers={'Origin':'http://testserver'}, json={
+        'topic':'Cảnh báo lừa đảo', 'task_title':'Thiết kế infographic nhận diện lừa đảo',
+        'data_classification':'public'})
+    assert response.status_code == 200
+    assert response.json()['artifact_type'] == 'infographic_svg'
+    assert response.json()['svg'].startswith('<svg')

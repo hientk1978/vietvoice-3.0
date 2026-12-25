@@ -157,3 +157,90 @@ def newsroom_product_draft(topic: str, objective: str, plan: dict[str, Any], con
       'engine': result.get('_gateway_engine','AI Gateway'), 'status':'sample_draft',
       'notice':'BẢN THẢO MẪU DO AI TẠO — chưa phải sản phẩm đã xác minh hoặc được duyệt. Không xuất bản trước khi đối chiếu từng dữ kiện với nguồn gốc.'}
 
+
+
+def _svg_text_lines(text: str, max_chars: int = 30) -> list[str]:
+    words = _bounded(text, 500).split()
+    lines, current = [], ''
+    for word in words:
+        candidate = (current + ' ' + word).strip()
+        if len(candidate) > max_chars and current:
+            lines.append(current); current = word
+        else:
+            current = candidate
+    if current: lines.append(current)
+    return lines[:4]
+
+
+def build_infographic_svg(title: str, subtitle: str, sections: list[dict[str, Any]], takeaway: str) -> str:
+    """Render a clean, editable vector infographic from bounded, escaped AI content."""
+    from xml.sax.saxutils import escape
+    sections = [x for x in sections if isinstance(x, dict)][:7]
+    sections = sections or [{'heading':'Dấu hiệu cần cảnh giác','body':'Kiểm tra kỹ thông tin trước khi cung cấp dữ liệu hoặc chuyển tiền.'}]
+    card_h = 148
+    height = 300 + len(sections) * (card_h + 18) + 150
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{height}" viewBox="0 0 1080 {height}">',
+      '<rect width="1080" height="100%" fill="#f3f6fa"/>',
+      '<rect x="0" y="0" width="1080" height="250" fill="#102b46"/>',
+      '<circle cx="970" cy="52" r="120" fill="#1e547c" opacity=".55"/>',
+      f'<text x="64" y="84" fill="#9ed8ff" font-family="Arial,sans-serif" font-size="25" font-weight="700">CẨM NANG CẢNH BÁO</text>',
+      f'<text x="64" y="145" fill="#ffffff" font-family="Arial,sans-serif" font-size="39" font-weight="700">{escape(_bounded(title,100))}</text>',
+      f'<text x="64" y="196" fill="#dbeafe" font-family="Arial,sans-serif" font-size="23">{escape(_bounded(subtitle,140))}</text>']
+    y = 285
+    for i, item in enumerate(sections):
+        heading = escape(_bounded(item.get('heading') or f'Dấu hiệu {i+1}', 90))
+        body = _bounded(item.get('body') or '', 500)
+        lines = _svg_text_lines(body, 68)
+        parts += [f'<rect x="54" y="{y}" width="972" height="{card_h}" rx="22" fill="#ffffff" stroke="#d8e2ee" stroke-width="2"/>',
+          f'<circle cx="112" cy="{y+53}" r="30" fill="#e8f2fb"/>',
+          f'<text x="112" y="{y+62}" text-anchor="middle" fill="#15527a" font-family="Arial,sans-serif" font-size="27" font-weight="700">{i+1}</text>',
+          f'<text x="165" y="{y+48}" fill="#102b46" font-family="Arial,sans-serif" font-size="27" font-weight="700">{heading}</text>']
+        for j, line in enumerate(lines):
+            parts.append(f'<text x="165" y="{y+88+j*27}" fill="#334155" font-family="Arial,sans-serif" font-size="21">{escape(line)}</text>')
+        y += card_h + 18
+    takeaway_lines = _svg_text_lines(takeaway or 'Bình tĩnh kiểm tra qua kênh chính thức. Không cung cấp mã OTP, mật khẩu hoặc chuyển tiền theo yêu cầu bất thường.', 72)
+    parts += [f'<rect x="54" y="{y+8}" width="972" height="112" rx="22" fill="#fff1e8" stroke="#f3b58e" stroke-width="2"/>',
+      f'<text x="82" y="{y+48}" fill="#9a3412" font-family="Arial,sans-serif" font-size="24" font-weight="700">THÔNG ĐIỆP GHI NHỚ</text>']
+    for j, line in enumerate(takeaway_lines[:2]):
+        parts.append(f'<text x="82" y="{y+82+j*25}" fill="#7c2d12" font-family="Arial,sans-serif" font-size="19">{escape(line)}</text>')
+    parts += [f'<text x="54" y="{height-28}" fill="#64748b" font-family="Arial,sans-serif" font-size="16">VietVoice 3.0 · Bản thiết kế mẫu · Biên tập viên cần kiểm chứng và duyệt trước khi sử dụng</text>', '</svg>']
+    return ''.join(parts)
+
+
+def newsroom_execute_task(topic: str, objective: str, task_title: str, deliverable: str = '', context: str = '', sources: list[str] | None = None, classification: str = 'public') -> dict[str, Any]:
+    """Actually produce a reviewable work artifact for a newsroom task."""
+    material = '\n\n'.join(f'NGUỒN {i+1}: {str(v)[:3500]}' for i, v in enumerate(sources or []))
+    combined = f'YÊU CẦU ĐẦU RA: {_bounded(deliverable,1500)}\nBỐI CẢNH: {_bounded(context,5000)}\nTƯ LIỆU NGUỒN:\n{material}'
+    if len(combined) > MAX_AI_CHARS:
+        raise AIWorkflowUnavailable('Tổng kế hoạch và tư liệu vượt 24.000 ký tự. Hãy rút gọn nguồn trước khi triển khai.')
+    is_infographic = any(k in task_title.lower() for k in ('infographic','đồ họa thông tin','đồ hoạ thông tin','thiết kế đồ họa'))
+    if is_infographic:
+        system = ('Bạn là chuyên gia thiết kế infographic phục vụ báo chí. Tạo nội dung infographic ngắn gọn, dễ đọc, có thứ bậc thông tin. '
+          'Chỉ dùng tư liệu được cung cấp và kiến thức an toàn phổ thông; không bịa số liệu, vụ việc, cơ quan, hotline hay thống kê. '
+          'Nếu thiếu căn cứ, diễn đạt thành khuyến nghị chung và ghi rõ cần xác minh. Trả JSON: '
+          '{"title":"...","subtitle":"...","sections":[{"heading":"...","body":"..."}],"takeaway":"...","missing_information":["..."],"verification_points":["..."]}. '
+          'Tạo 4-6 mục, mỗi nội dung tối đa 220 ký tự. Với chủ đề lừa đảo, ưu tiên dấu hiệu như thúc ép chuyển tiền, yêu cầu OTP/mật khẩu, giả danh cơ quan/tổ chức, đường link/tệp lạ, yêu cầu cài ứng dụng/điều khiển thiết bị; không khẳng định mọi tình huống đều là lừa đảo.')
+    else:
+        system = ('Bạn là trợ lý triển khai tác nghiệp báo chí. Hãy tạo ra đầu ra thực chất cho nhiệm vụ, không chỉ nhắc lại nhiệm vụ. '
+          'Chỉ dựa trên dữ liệu cung cấp; không bịa dữ kiện, nguồn, số liệu, nhân vật, phát ngôn hoặc kết luận. '
+          'Trả JSON: {"title":"...","summary":"...","content":"...","sections":[{"heading":"...","body":"..."}],"missing_information":["..."],"verification_points":["..."]}. '
+          'Nếu chưa đủ tư liệu, tạo khung/sườn có nhãn [CẦN BỔ SUNG], nêu rõ phần còn thiếu.')
+    user = f'ĐỀ TÀI: {topic}\nMỤC TIÊU: {objective}\nNHIỆM VỤ CẦN TRIỂN KHAI: {task_title}\n<materials>\n{combined}\n</materials>'
+    result = _chat(system, user, 0.2, classification)
+    title = _bounded(result.get('title') or task_title, 300)
+    sections = result.get('sections') if isinstance(result.get('sections'), list) else []
+    sections = [{'heading':_bounded(x.get('heading'),120), 'body':_bounded(x.get('body'),500)} for x in sections[:8] if isinstance(x,dict)]
+    missing = [_bounded(x,500) for x in (result.get('missing_information') if isinstance(result.get('missing_information'),list) else [])[:20]]
+    verify = [_bounded(x,500) for x in (result.get('verification_points') if isinstance(result.get('verification_points'),list) else [])[:20]]
+    output = {'title':title,'summary':_bounded(result.get('summary') or result.get('subtitle'),1500),
+      'content':_bounded(result.get('content'),MAX_AI_CHARS),'sections':sections,'missing_information':missing,
+      'verification_points':verify,'engine':result.get('_gateway_engine','AI Gateway'),
+      'status':'sample_artifact','notice':'SẢN PHẨM TRIỂN KHAI MẪU — chưa được xác minh hoặc phê duyệt. Biên tập viên phải đối chiếu nguồn trước khi sử dụng.'}
+    if is_infographic:
+        output['artifact_type'] = 'infographic_svg'
+        output['svg'] = build_infographic_svg(title, _bounded(result.get('subtitle'),300), sections, _bounded(result.get('takeaway'),500))
+    else:
+        output['artifact_type'] = 'text_work_product'
+    if not output['content'] and not output['sections'] and not output.get('svg'):
+        raise AIWorkflowUnavailable('Mô hình không trả về sản phẩm triển khai hợp lệ.')
+    return output
