@@ -1,8 +1,8 @@
-# VietVoice 3.0 – Alpha 3.9 · AI Newsroom & Editorial Assistant
+# VietVoice 3.0 – Alpha 3.12 · AI Newsroom & Editorial Assistant
 
 **Định vị:** Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số.
 
-## Mục tiêu Alpha 3.9
+## Mục tiêu Alpha 3.12
 
 Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất, trong khi giữ nguyên VietVoice Studio và nguyên tắc **AI hỗ trợ – biên tập viên quyết định cuối cùng**.
 
@@ -11,7 +11,7 @@ Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất
 - Hai phân hệ sử dụng chung `core/ai_workflows.py`; không có hai cổng kết nối mô hình độc lập.
 - AI không tự tìm nguồn Internet, không xác minh sự thật độc lập, không tự phê duyệt và không ghi đè bản gốc.
 
-## Chức năng Alpha 3.9
+## Chức năng Alpha 3.12
 
 ### 1. AI Newsroom
 - Tạo, mở, cập nhật trạng thái và xóa hồ sơ đề tài.
@@ -86,7 +86,7 @@ python -m compileall -q app.py core
 Trích script từ `static/index.html` và chạy `node --check` để kiểm tra cú pháp JavaScript. Test AI trong bộ kiểm thử dùng mock; **không chứng minh mô hình thật hoặc endpoint AI thật hoạt động**. Cần thử kết nối với mô hình được phê duyệt trong môi trường phù hợp trước khi nghiệm thu.
 
 
-## Alpha 3.9 – sửa luồng thao tác Newsroom và Editorial
+## Alpha 3.12 – sửa luồng thao tác Newsroom và Editorial
 
 - AI Newsroom có nút **Lưu thông tin đề tài** rõ ràng; mục tiêu và ghi chú cũng tự lưu cục bộ khi nhập. Nguồn, trạng thái, nhiệm vụ tiếp tục lưu theo thao tác.
 - Nút lập kế hoạch AI và nút phân tích biên tập không còn bị vô hiệu hóa âm thầm khi chưa cấu hình mô hình. Khi người dùng bấm, giao diện giải thích rõ trạng thái và các biến môi trường cần cấu hình; không giả lập kết quả AI.
@@ -96,9 +96,9 @@ Trích script từ `static/index.html` và chạy `node --check` để kiểm tr
 ### Điều kiện để AI thực sự chạy
 Cần cấu hình `VV_AI_ENABLED=true`, `VV_AI_BASE_URL`, `VV_AI_MODEL` và tùy chọn `VV_AI_API_KEY` ở môi trường máy chủ. Chỉ dùng endpoint nội bộ/được đơn vị cho phép. **Không bật AI trên Render công khai chưa có xác thực và kiểm soát truy cập phù hợp**; rate limit hiện tại không thay thế xác thực. Nếu chưa cấu hình, các nút sẽ đưa ra thông báo rõ ràng nhưng không tạo nội dung giả.
 
-## Alpha 3.11 – VietVoice AI Gateway (hybrid, fail-closed; no session key prompt)
+## Alpha 3.12 – VietVoice AI Gateway (hybrid, fail-closed; no session key prompt)
 
-Alpha 3.11 routes AI Newsroom and Editorial Assistant through `core/ai_gateway.py`.
+Alpha 3.12 routes AI Newsroom and Editorial Assistant through `core/ai_gateway.py`.
 The browser never receives the provider API key and no longer asks the editor to enter a
 separate session access token. Provider credentials remain server-side in Render Environment.
 AI POST routes reject cross-origin browser requests and retain per-IP throttling plus the
@@ -149,3 +149,12 @@ The UI has no preselected classification, so the operator must explicitly choose
 AI task. `public` may route according to the configured policy, `internal` is local-only, and
 `restricted` is rejected. The synthetic connection test contains no user draft and uses only a
 fixed public test prompt.
+
+
+## Alpha 3.12 — AI Newsroom triển khai và tạo sản phẩm mẫu
+- Chuyển kế hoạch AI thành checklist triển khai ngay trong hồ sơ đề tài; lưu trạng thái trên trình duyệt hiện tại.
+- Tạo sản phẩm báo chí mẫu qua endpoint `/api/newsroom/product`, dựa trên kế hoạch và tư liệu được cung cấp.
+- Bản mẫu có trường thông tin còn thiếu, điểm cần xác minh và cảnh báo chưa được duyệt; không tự xuất bản.
+- Chuyển bản mẫu sang AI Editorial Assistant để tiếp tục rà soát/biên tập; tải bản mẫu TXT.
+- Không thay đổi TTS hiện có.
+- Lưu ý: bảng triển khai và sản phẩm vẫn lưu localStorage, chưa đồng bộ đa thiết bị hoặc có CMS/tự động giao việc.

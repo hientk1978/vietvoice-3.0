@@ -35,3 +35,14 @@ def test_newsroom_result_normalizes_lists(monkeypatch):
     assert result['angle'] == 'Góc tiếp cận'
     assert result['source_count'] == 1
     assert result['verification_checklist'] == []
+
+
+def test_newsroom_product_draft_marks_missing_information(monkeypatch):
+    monkeypatch.setattr(ai_workflows, '_chat', lambda *args, **kwargs: {
+        'headline':'Tiêu đề mẫu', 'standfirst':'Sapo mẫu', 'draft':'Nội dung [CẦN BỔ SUNG: số liệu].',
+        'missing_information':['Số liệu chính thức'], 'verification_points':['Đối chiếu văn bản gốc']})
+    result = ai_workflows.newsroom_product_draft('Đề tài', 'Mục tiêu', {'angle':'Góc'}, 'Bối cảnh', ['Nguồn A'], 'tin ngắn')
+    assert result['headline'] == 'Tiêu đề mẫu'
+    assert result['status'] == 'sample_draft'
+    assert 'chưa phải sản phẩm đã xác minh' in result['notice']
+    assert result['missing_information'] == ['Số liệu chính thức']
