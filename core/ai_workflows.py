@@ -52,6 +52,26 @@ def newsroom_assist(topic: str, objective: str, context: str, sources: list[str]
     for key in keys:
         if not isinstance(result.get(key), list): result[key] = []
         result[key] = result[key][:20]
+    # Normalize common model variations into one stable task schema consumed by the UI.
+    raw_plan = result.get('work_plan') or result.get('tasks') or result.get('steps') or result.get('actions') or []
+    normalized_plan = []
+    for item in raw_plan[:20] if isinstance(raw_plan, list) else []:
+        if isinstance(item, str):
+            task = item.strip()
+            priority = 'Trung bình'
+            deliverable = ''
+        elif isinstance(item, dict):
+            nested = item.get('task') if isinstance(item.get('task'), dict) else {}
+            task = _bounded(item.get('task') if isinstance(item.get('task'), str) else '', 500)
+            task = task or _bounded(item.get('title') or item.get('name') or item.get('action') or item.get('step') or item.get('description') or nested.get('title') or nested.get('name'), 500)
+            priority_raw = str(item.get('priority') or item.get('urgency') or 'Trung bình').strip().lower()
+            priority = 'Cao' if priority_raw in {'cao','high','urgent','khẩn cấp'} else ('Thấp' if priority_raw in {'thấp','low'} else 'Trung bình')
+            deliverable = _bounded(item.get('deliverable') or item.get('output') or item.get('result') or nested.get('deliverable'), 700)
+        else:
+            continue
+        if task:
+            normalized_plan.append({'task': task, 'priority': priority, 'deliverable': deliverable})
+    result['work_plan'] = normalized_plan
     result['angle'] = _bounded(result.get('angle'), 2000)
     result['pitch'] = _bounded(result.get('pitch'), 3000)
     result['disclaimer'] = _bounded(result.get('disclaimer'), 1000) or 'Đây là gợi ý lập kế hoạch, không phải xác minh thông tin hay quyết định biên tập.'

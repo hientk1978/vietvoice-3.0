@@ -46,3 +46,26 @@ def test_newsroom_product_draft_marks_missing_information(monkeypatch):
     assert result['status'] == 'sample_draft'
     assert 'chưa phải sản phẩm đã xác minh' in result['notice']
     assert result['missing_information'] == ['Số liệu chính thức']
+
+
+def test_newsroom_work_plan_normalizes_model_task_variants(monkeypatch):
+    monkeypatch.setenv('VV_AI_BASE_URL', 'http://127.0.0.1:11434/v1')
+    monkeypatch.setenv('VV_AI_MODEL', 'test-model')
+    monkeypatch.setenv('VV_AI_ENABLED', 'true')
+    monkeypatch.setattr(ai_workflows, '_chat', lambda *args, **kwargs: {
+        'work_plan': [
+            {'title': 'Xác minh số liệu', 'urgency': 'high', 'output': 'Bảng đối chiếu'},
+            'Phỏng vấn nhân vật liên quan',
+            {'action': 'Đối chiếu văn bản gốc', 'priority': 'low'},
+            {'task': {'title': 'Hoàn thiện đề cương'}, 'priority': 'cao'},
+            {'description': 'Không có tên tác vụ'},
+        ]
+    })
+    result = ai_workflows.newsroom_assist('Đề tài', '', '', [])
+    assert result['work_plan'] == [
+        {'task': 'Xác minh số liệu', 'priority': 'Cao', 'deliverable': 'Bảng đối chiếu'},
+        {'task': 'Phỏng vấn nhân vật liên quan', 'priority': 'Trung bình', 'deliverable': ''},
+        {'task': 'Đối chiếu văn bản gốc', 'priority': 'Thấp', 'deliverable': ''},
+        {'task': 'Hoàn thiện đề cương', 'priority': 'Cao', 'deliverable': ''},
+        {'task': 'Không có tên tác vụ', 'priority': 'Trung bình', 'deliverable': ''},
+    ]

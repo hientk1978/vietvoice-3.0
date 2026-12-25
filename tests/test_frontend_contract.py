@@ -71,3 +71,12 @@ def test_ai_gateway_needs_no_browser_session_key_and_tts_stays_independent():
     assert 'function testAIConnection()' in HTML
     tts = HTML.split("fetch('/api/tts'",1)[1].split(');',1)[0]
     assert 'X-VV-AI-Access' not in tts
+
+
+def test_newsroom_deployment_handles_task_variants_and_persists_progress():
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[1] / 'static' / 'index.html').read_text(encoding='utf-8')
+    assert 'x.title||x.name||x.action||x.step||x.description' in html
+    assert 'p.planConvertedAt=new Date().toISOString()' in html
+    assert 'Tiến độ:' in html
+    assert 'Đã đưa ${items.length} đầu việc' in html
