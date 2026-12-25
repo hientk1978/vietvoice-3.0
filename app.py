@@ -14,15 +14,19 @@ from core.reading_normalizer import normalize_reading_text
 from core.text_processing import clean_text, normalize_pdf_text, safe_filename, split_text
 from core.proofreading import proofread
 from core.ai_review import ai_review, AIReviewUnavailable
+from core.ai_workflows import ai_config, newsroom_assist, editorial_assist, AIWorkflowUnavailable
 import asyncio, os
 
 BASE = Path(__file__).resolve().parent
-APP_VERSION = "3.0.0-alpha.3.7"
+APP_VERSION = "3.0.0-alpha.3.8"
 MAX_CHARS = 120_000
 MAX_DOCUMENT_BYTES = 3 * 1024 * 1024
 VOICES = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"}
 MEDIA_APPROVALS: dict[str, dict] = {}
 APPROVAL_TTL_SECONDS = 8 * 60 * 60
+AI_REQUESTS: dict[str, list[float]] = {}
+AI_RATE_WINDOW_SECONDS = 300
+AI_RATE_LIMIT = 8
 
 app = FastAPI(title="VietVoice 3.0", version=APP_VERSION, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
@@ -44,6 +48,18 @@ class TextRequest(BaseModel):
 class EditorialReviewRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
     level: str = Field(default="review", pattern="^(review|edit|restructure)$")
+
+class NewsroomAssistRequest(BaseModel):
+    topic: str = Field(min_length=2, max_length=300)
+    objective: str = Field(default="", max_length=2000)
+    context: str = Field(default="", max_length=MAX_CHARS)
+    sources: list[str] = Field(default_factory=list, max_length=10)
+
+class EditorialAssistRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_CHARS)
+    title: str = Field(default="", max_length=500)
+    level: str = Field(default="review", pattern="^(review|edit|restructure)$")
+    brief: str = Field(default="", max_length=2000)
 
 class MediaApprovalRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
@@ -81,7 +97,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.7-editorial-manual-tts-standardized"}
+    return {"status": "ok", "app": "VietVoice", "version": APP_VERSION, "stage": "alpha3.8-ai-newsroom-editorial-assistant"}
 
 @app.get("/api/capabilities")
 async def capabilities():
@@ -93,8 +109,11 @@ async def capabilities():
             {"id": "text_processing", "module": "core.text_processing", "used_by": ["media_document_studio", "vietvoice_studio"]},
             {"id": "proofreading", "module": "core.proofreading", "used_by": ["media_document_studio"]},
             {"id": "reading_normalization", "module": "core.reading_normalizer", "used_by": ["vietvoice_studio"]},
+            {"id": "ai_workflow_gateway", "module": "core.ai_workflows", "used_by": ["newsroom", "editorial_assistant"]},
         ],
-        "workflow_tools": ["media_document_studio", "vietvoice_studio"],
+        "workflow_tools": ["newsroom", "editorial_assistant", "media_document_studio", "vietvoice_studio"],
+        "ai_workflows": {"configured": ai_config()["configured"], "model": ai_config()["model"],
+                         "newsroom": "topic_planning_and_source_gap_analysis", "editorial": "review_edit_restructure_with_editor_approval"},
         "current_primary_workflow": "editor_prepares_text_then_vietvoice_tts",
         "tts_voices": ["vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"],
         "tts_provider": "Edge TTS (online; text is sent to Microsoft service)",
@@ -104,7 +123,7 @@ async def capabilities():
                          "ai_requires_operator_configuration": True,
                          "full_vietnamese_dictionary_spellcheck": False,
                          "recommended_current_process": "manual_editorial_review_then_tts"},
-        "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "full_ai_editorial_workflow", "live_stt", "file_stt", "ocr", "data_journalism"],
+        "not_yet_implemented": ["full_vietnamese_dictionary_spellcheck", "live_stt", "file_stt", "ocr", "data_journalism", "multiuser_collaboration", "persistent_server_side_newsroom_storage"],
     }
 
 @app.post("/api/extract")
@@ -158,6 +177,38 @@ async def media_quality_check(req: TextRequest):
 async def media_proofread(req: EditorialReviewRequest):
     """Explainable local Vietnamese newsroom checks; never auto-applies edits."""
     return proofread(req.text, req.level)
+
+@app.get("/api/ai/status")
+async def ai_status():
+    config = ai_config()
+    return {**config, "newsroom_available": config["configured"], "editorial_available": config["configured"],
+            "privacy": "Không gửi nội dung tới AI nếu chưa cấu hình endpoint. Chỉ cấu hình mô hình nội bộ/được đơn vị cho phép; không đưa dữ liệu hạn chế lên dịch vụ công cộng."}
+
+def enforce_ai_rate_limit(request: Request):
+    # Best-effort in-memory guard. Not a substitute for authentication or a shared rate limiter.
+    now = time.time()
+    key = request.client.host if request.client else "unknown"
+    recent = [stamp for stamp in AI_REQUESTS.get(key, []) if now - stamp < AI_RATE_WINDOW_SECONDS]
+    if len(recent) >= AI_RATE_LIMIT:
+        raise HTTPException(429, "Đã vượt giới hạn tạm thời: tối đa 8 lượt AI trong 5 phút từ một địa chỉ. Hãy thử lại sau.")
+    recent.append(now)
+    AI_REQUESTS[key] = recent
+
+@app.post("/api/newsroom/assist")
+async def newsroom_assist_api(req: NewsroomAssistRequest, request: Request):
+    enforce_ai_rate_limit(request)
+    try:
+        return await asyncio.to_thread(newsroom_assist, req.topic, req.objective, req.context, req.sources)
+    except AIWorkflowUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+@app.post("/api/editorial/assist")
+async def editorial_assist_api(req: EditorialAssistRequest, request: Request):
+    enforce_ai_rate_limit(request)
+    try:
+        return await asyncio.to_thread(editorial_assist, req.text, req.title, req.level, req.brief)
+    except AIWorkflowUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 @app.get("/api/media/editorial-capabilities")
 async def editorial_capabilities():

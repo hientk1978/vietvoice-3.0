@@ -32,3 +32,15 @@ def test_tts_can_use_editor_prepared_text_without_auto_normalization():
     assert "không tự mở rộng chữ viết tắt hoặc thay đổi nội dung" in HTML
     assert 'id="voice"' in HTML
     assert "vi-VN-NamMinhNeural" in HTML and "vi-VN-HoaiMyNeural" in HTML
+
+def test_newsroom_has_project_sources_tasks_and_ai_plan_workflow():
+    for token in ('newProject()', 'addNewsSource()', 'addProjectTask()', 'toggleProjectTask',
+                  'runNewsroomAI()', '/api/newsroom/assist', 'vv38_news_projects'):
+        assert token in HTML
+
+
+def test_editorial_assistant_has_real_ai_workflow_and_review_controls():
+    for token in ('runEditorialAI()', '/api/editorial/assist', 'editProposal',
+                  'editorVerifyFlags', 'editorHeadlines', 'acceptEditorProposal()',
+                  'restoreEditorOriginal()', '24.000 ký tự'):
+        assert token in HTML

@@ -1,0 +1,37 @@
+from core import ai_workflows
+
+
+def test_newsroom_ai_is_opt_in(monkeypatch):
+    monkeypatch.setenv('VV_AI_BASE_URL', 'http://127.0.0.1:11434/v1')
+    monkeypatch.setenv('VV_AI_MODEL', 'test-model')
+    monkeypatch.delenv('VV_AI_ENABLED', raising=False)
+    assert ai_workflows.ai_config()['provider_configured'] is True
+    assert ai_workflows.ai_config()['configured'] is False
+
+
+def test_editorial_result_maps_quotes_to_source_offsets(monkeypatch):
+    monkeypatch.setenv('VV_AI_BASE_URL', 'http://127.0.0.1:11434/v1')
+    monkeypatch.setenv('VV_AI_MODEL', 'test-model')
+    monkeypatch.setenv('VV_AI_ENABLED', 'true')
+    monkeypatch.setattr(ai_workflows, '_chat', lambda *args, **kwargs: {
+        'summary':'Cần kiểm tra số liệu.', 'revised_text':'Bản đề xuất đã biên tập.',
+        'findings':[{'quote':'xẩy ra','replacement':'xảy ra','category':'Chính tả','severity':'error','confidence':'high','reason':'Lỗi chính tả.'}],
+        'verification_flags':[{'quote':'số liệu 12','issue':'Cần nguồn','why':'Chưa có dẫn chứng.'}],
+        'headline_options':['Tiêu đề A'], 'structure_notes':['Đưa kết quả lên trước']})
+    result = ai_workflows.editorial_assist('Sự việc xẩy ra với số liệu 12.', 'Tiêu đề', 'review', '')
+    assert result['revised_text'] == 'Bản đề xuất đã biên tập.'
+    assert result['findings'][0]['start'] == 8
+    assert result['verification_flags'][0]['issue'] == 'Cần nguồn'
+
+
+def test_newsroom_result_normalizes_lists(monkeypatch):
+    monkeypatch.setenv('VV_AI_BASE_URL', 'http://127.0.0.1:11434/v1')
+    monkeypatch.setenv('VV_AI_MODEL', 'test-model')
+    monkeypatch.setenv('VV_AI_ENABLED', 'true')
+    monkeypatch.setattr(ai_workflows, '_chat', lambda *args, **kwargs: {
+        'angle':'Góc tiếp cận', 'key_questions':['Ai?'], 'work_plan':[{'task':'Kiểm tra'}],
+        'source_gaps':['Thiếu nguồn']})
+    result = ai_workflows.newsroom_assist('Đề tài', '', '', ['Nguồn'])
+    assert result['angle'] == 'Góc tiếp cận'
+    assert result['source_count'] == 1
+    assert result['verification_checklist'] == []

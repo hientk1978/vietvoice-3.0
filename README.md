@@ -1,61 +1,69 @@
-# VietVoice 3.0 – Alpha 3.7 · Editorial Manual + TTS Standardization
+# VietVoice 3.0 – Alpha 3.8 · AI Newsroom & Editorial Assistant
 
 **Định vị:** Nền tảng hỗ trợ biên tập viên báo chí – công nghệ số.
 
-## Mục tiêu của bản 3.7
+## Mục tiêu Alpha 3.8
 
-Bản này điều chỉnh phạm vi sản phẩm theo năng lực đã được kiểm chứng và quy trình người dùng đã chấp nhận:
+Mở rộng hai phân hệ thành công cụ có luồng thao tác thực chất, trong khi giữ nguyên VietVoice Studio và nguyên tắc **AI hỗ trợ – biên tập viên quyết định cuối cùng**.
 
-**Biên tập viên tự biên tập, kiểm tra và chuẩn hóa nội dung → đưa bản text đã sẵn sàng vào VietVoice Studio → duyệt bản đọc → tạo MP3 bằng Nam Minh hoặc Hoài My.**
+- **AI Newsroom:** tổ chức đề tài, hồ sơ nguồn, checklist nhiệm vụ và hỗ trợ lập kế hoạch tác nghiệp từ tư liệu do người dùng cung cấp.
+- **Trợ lý biên tập AI:** ba mức rà soát/biên tập/tái cấu trúc; tạo bản đề xuất riêng, nhận xét, gợi ý tiêu đề, ghi chú cấu trúc và điểm cần xác minh.
+- Hai phân hệ sử dụng chung `core/ai_workflows.py`; không có hai cổng kết nối mô hình độc lập.
+- AI không tự tìm nguồn Internet, không xác minh sự thật độc lập, không tự phê duyệt và không ghi đè bản gốc.
 
-Không quảng bá bộ quy tắc dò lỗi hiện tại như một công cụ biên tập AI hoàn chỉnh. Các nút soát lỗi/AI chưa đạt yêu cầu được rút khỏi luồng làm việc chính để tránh gây hiểu nhầm.
+## Chức năng Alpha 3.8
 
-## Chức năng hiện có
+### 1. AI Newsroom
+- Tạo, mở, cập nhật trạng thái và xóa hồ sơ đề tài.
+- Lưu hồ sơ đề tài, nguồn tư liệu do người dùng nhập, đường dẫn, trích yếu và checklist nhiệm vụ trong `localStorage` của trình duyệt.
+- Theo dõi số nguồn, nhiệm vụ và trạng thái hoàn thành.
+- Gửi tiêu đề, mục tiêu, bối cảnh và tối đa 10 nguồn đã nhập tới mô hình AI đã được quản trị viên cấu hình.
+- AI đề xuất góc tiếp cận, pitch, câu hỏi tác nghiệp, kế hoạch công việc, khoảng trống nguồn, checklist xác minh, rủi ro và định dạng sản phẩm.
+- Không tự động trích xuất nội dung URL, không theo dõi báo chí/mạng xã hội, không có cộng tác nhiều người hoặc lưu trữ máy chủ.
 
-### 1. Media & Document Studio – tiếp nhận và bàn giao tư liệu
-- Nhập văn bản trực tiếp bằng vùng soạn thảo lớn hoặc tải PDF có lớp văn bản, DOCX, TXT.
-- Kiểm tra loại tệp, chữ ký/cấu trúc cơ bản và giới hạn 3 MB.
-- Trích xuất văn bản; PDF scan/ảnh chưa có OCR.
-- Giữ riêng bản trích xuất gốc và bản làm việc.
-- Khôi phục một số lỗi tách chữ/ngắt dòng thường gặp; kết quả phải đối chiếu nguồn.
-- Biên tập viên trực tiếp chỉnh sửa nội dung trong bàn biên tập; có thống kê, chế độ tập trung và tải bản nháp TXT.
-- Kiểm tra kỹ thuật cơ bản, xác nhận của biên tập viên và khóa chuyển giao theo hash bản đã duyệt.
-- Chỉ chuyển bản đã phê duyệt sang VietVoice Studio.
+### 2. Trợ lý biên tập AI
+- Ba mức: **Rà soát**, **Biên tập**, **Tái cấu trúc**.
+- Nhận bản thảo tối đa 24.000 ký tự/lượt; không cắt ngầm văn bản dài.
+- Tạo bản đề xuất hoàn chỉnh ở vùng riêng, giữ bản gốc trong vùng nhập.
+- Hiển thị nhận xét biên tập, điểm cần xác minh, gợi ý tiêu đề và cấu trúc.
+- Biên tập viên chủ động đưa bản đề xuất vào vùng làm việc; có thể khôi phục bản gốc, sao chép hoặc tải TXT.
+- Không tự xuất bản, không tự ghi đè CMS, không tự xác minh tên người/chức danh/địa danh/số liệu/trích dẫn bằng nguồn độc lập.
+- Kết quả AI có thể sai, bỏ sót hoặc làm thay đổi sắc thái; phải đối chiếu nguồn và duyệt thủ công.
 
-### 2. VietVoice Studio – chức năng sản xuất chính
-- Nhập/dán văn bản đã biên tập; tải TXT, DOCX, PDF có lớp văn bản.
-- Giữ văn bản nguồn riêng với bản đọc.
-- Có hai cách chuẩn bị bản đọc:
-  1. Dùng nguyên văn bản đã biên tập làm bản đọc, không tự mở rộng/đổi nội dung.
-  2. Chạy chuẩn hóa cách đọc tùy chọn cho một số chữ viết tắt, số liệu, đơn vị đã nhận diện; các trường hợp chưa rõ được cảnh báo để biên tập viên quyết định.
-- Cho phép chỉnh sửa bản đọc, duyệt trong phiên; mọi thay đổi sau duyệt tự hủy trạng thái duyệt.
-- Hai giọng đọc: **Nam Minh** và **Hoài My**.
-- Điều chỉnh tốc độ, cao độ, âm lượng; preset Bản tin/Thuyết minh.
-- Tạo MP3, nghe thử, dừng phát, tải MP3.
-- Lịch sử cục bộ lưu metadata trong trình duyệt; không lưu tệp MP3 trên cloud.
+### 3. Cấu hình AI dùng chung (opt-in)
+Mặc định **AI tắt**. Không có endpoint hoặc mô hình nào được gọi nếu chưa bật rõ ràng.
 
-### 3. Các phân hệ khác
-- Sổ tay phóng viên: ghi chú văn bản trong phiên trình duyệt; không lưu bền vững.
-- AI Newsroom: bản xem trước, dữ liệu đề tài chỉ trong phiên; chưa có cộng tác, phân công hay kho tư liệu.
-- Trợ lý biên tập AI: giao diện tham khảo; chưa tích hợp mô hình biên tập đạt yêu cầu. Không dùng như một công cụ biên tập đang hoạt động.
-- Data Journalism: đọc CSV và thống kê sơ bộ cục bộ; chưa có phân tích Excel/PDF nâng cao, trực quan hóa hay phát hiện xu hướng.
-- Quản trị: trang mô tả định hướng; chưa có đăng nhập, Owner/Admin/Member, phân quyền thật hoặc audit log.
+Các biến môi trường máy chủ:
 
-## Quy trình khuyến nghị hiện tại
+```env
+VV_AI_ENABLED=true
+VV_AI_BASE_URL=http://127.0.0.1:11434/v1
+VV_AI_MODEL=qwen2.5:14b-instruct
+VV_AI_API_KEY=
+```
 
-1. Biên tập viên xử lý nội dung ở quy trình nghiệp vụ phù hợp, ngoài VietVoice nếu cần.
-2. Chỉ đưa văn bản đã được phép xử lý vào Media & Document Studio hoặc dán trực tiếp vào VietVoice Studio.
-3. Nếu dùng Media & Document Studio: trích xuất → đối chiếu → biên tập thủ công → xác nhận → chuyển giao.
-4. Trong VietVoice Studio: dán/tải văn bản → chọn dùng nguyên văn hoặc chuẩn hóa cách đọc → đọc duyệt → chọn giọng và thiết lập → tạo MP3 → nghe và tải về.
+- Ví dụ trên phù hợp khi ứng dụng và Ollama chạy trong cùng môi trường/máy. Nếu VietVoice chạy trên Render, `127.0.0.1` là máy/container Render, **không phải máy tính cá nhân của người dùng**. Cần endpoint riêng tư được phép và có thể truy cập từ Render, hoặc chạy VietVoice cùng mạng với mô hình nội bộ.
+- Không đặt API key trong HTML, JavaScript, GitHub hoặc biến môi trường công khai. Chỉ cấu hình ở môi trường máy chủ.
+- **Không bật AI trên bản Render công khai hiện chưa có đăng nhập/xác thực.** Giới hạn 8 lượt/5 phút/IP là hàng rào best-effort, không thay thế xác thực, phân quyền hoặc rate limiter dùng chung nhiều tiến trình.
+- Nếu endpoint AI là dịch vụ bên ngoài, văn bản gửi đi sẽ rời khỏi máy chủ VietVoice. Chỉ gửi nội dung được phép; tuyệt đối không gửi tài liệu mật, nghiệp vụ, nhạy cảm hoặc thuộc phạm vi hạn chế.
 
-## Bảo mật và giới hạn
+### 4. Các phân hệ được giữ nguyên
+- Media & Document Studio: tiếp nhận PDF có lớp văn bản/DOCX/TXT/nhập trực tiếp; giữ bản gốc và bản làm việc; biên tập thủ công; kiểm tra kỹ thuật; phê duyệt và chuyển giao có kiểm tra hash.
+- VietVoice Studio: dùng nguyên văn hoặc chuẩn hóa cách đọc tùy chọn; duyệt bản đọc; Nam Minh/Hoài My; tốc độ/cao độ/âm lượng; preset Bản tin/Thuyết minh; tạo, nghe và tải MP3.
+- Sổ tay: ghi chú văn bản trong phiên.
+- Data Journalism: đọc CSV và thống kê cơ bản cục bộ.
 
-- Không tải tài liệu mật, nghiệp vụ hoặc thông tin thuộc phạm vi hạn chế lên nền tảng hoặc dịch vụ bên ngoài.
-- **Edge TTS là dịch vụ trực tuyến:** nội dung gửi tổng hợp giọng đọc được truyền tới dịch vụ Microsoft. Chỉ sử dụng nội dung được phép gửi ra ngoài.
-- Không có đăng nhập, phân quyền, lưu trữ riêng tư hoặc audit log; chưa phù hợp triển khai nhóm/tòa soạn với dữ liệu nội bộ.
-- Trạng thái phê duyệt Media chỉ lưu trong bộ nhớ tiến trình, tối đa 8 giờ và mất khi máy chủ khởi động lại.
-- MP3 chỉ được giữ trong phiên trình duyệt; tải về thiết bị để lưu giữ. Cloud MP3 library, cảnh báo 3 ngày/1 ngày và tự xóa sau 30 ngày chưa triển khai.
-- OCR, Live STT, File STT, URL/Drive ingestion chưa triển khai.
+## Giới hạn và bảo mật
+
+- Không có đăng nhập, RBAC, phân quyền Owner/Admin/Member, audit log, cộng tác nhóm hoặc kho lưu trữ máy chủ.
+- Hồ sơ AI Newsroom lưu ở trình duyệt hiện tại; xóa dữ liệu trình duyệt có thể làm mất hồ sơ. Chưa đồng bộ thiết bị.
+- Nội dung gửi tới AI chỉ được giữ trong quá trình xử lý của máy chủ và endpoint mô hình theo chính sách của môi trường đó; Alpha chưa cung cấp cơ chế lưu trữ/kiểm soát retention ở endpoint AI.
+- Giới hạn AI 24.000 ký tự/lượt; Newsroom tổng hợp nguồn cũng phải nằm trong giới hạn này.
+- Rate limit AI là bộ đếm trong bộ nhớ tiến trình, không phải biện pháp bảo vệ đầy đủ cho dịch vụ công khai.
+- Edge TTS là dịch vụ trực tuyến; nội dung gửi tổng hợp giọng đọc được truyền tới dịch vụ Microsoft. Chỉ sử dụng nội dung được phép gửi ra ngoài.
+- Trạng thái phê duyệt Media lưu trong bộ nhớ tiến trình tối đa 8 giờ; mất khi máy chủ khởi động lại.
+- MP3 chỉ được giữ trong phiên trình duyệt; chưa có Cloud MP3 Library, cảnh báo hạn 3 ngày/1 ngày và tự xóa sau 30 ngày.
+- OCR, Live STT, File STT, URL/Drive ingestion, xác minh nguồn độc lập, CMS connector và cộng tác nhiều người chưa triển khai.
 
 ## Cài đặt
 
@@ -68,12 +76,11 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 Mở `http://127.0.0.1:8000`.
 
-## Render
-
-Dùng Python 3.11.11 và `render.yaml`. Không commit `.env` hoặc khóa API.
-
 ## Kiểm thử
 
-Chạy `pytest -q`, `python -m compileall -q app.py core`, và `node --check` trên script đã trích từ `static/index.html`.
+```bash
+pytest -q
+python -m compileall -q app.py core
+```
 
-Lưu ý: kiểm thử API TTS có thể mock Edge TTS để kiểm tra đường đi dữ liệu; việc đó không chứng minh dịch vụ Microsoft hoạt động thực tế. Cần thử một lần tạo MP3 trực tuyến trên môi trường có mạng trước khi chấp nhận triển khai.
+Trích script từ `static/index.html` và chạy `node --check` để kiểm tra cú pháp JavaScript. Test AI trong bộ kiểm thử dùng mock; **không chứng minh mô hình thật hoặc endpoint AI thật hoạt động**. Cần thử kết nối với mô hình được phê duyệt trong môi trường phù hợp trước khi nghiệm thu.

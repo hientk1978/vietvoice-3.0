@@ -56,3 +56,63 @@ def test_tts_endpoint_streams_audio_with_mocked_edge_tts(monkeypatch):
 def test_tts_rejects_unapproved_voice():
     r = client.post('/api/tts', json={'text':'Thử giọng đọc.', 'voice':'unknown-voice'})
     assert r.status_code == 400
+
+def test_ai_status_reports_unconfigured_by_default(monkeypatch):
+    monkeypatch.delenv('VV_AI_BASE_URL', raising=False)
+    monkeypatch.delenv('VV_AI_MODEL', raising=False)
+    r = client.get('/api/ai/status')
+    assert r.status_code == 200
+    assert r.json()['configured'] is False
+    assert r.json()['newsroom_available'] is False
+
+
+def test_newsroom_ai_endpoint_fails_closed_when_not_configured(monkeypatch):
+    monkeypatch.delenv('VV_AI_BASE_URL', raising=False)
+    monkeypatch.delenv('VV_AI_MODEL', raising=False)
+    r = client.post('/api/newsroom/assist', json={'topic':'An toàn giao thông'})
+    assert r.status_code == 503
+    assert 'Chưa cấu hình mô hình AI' in r.json()['detail']
+
+
+def test_editorial_ai_endpoint_fails_closed_when_not_configured(monkeypatch):
+    monkeypatch.delenv('VV_AI_BASE_URL', raising=False)
+    monkeypatch.delenv('VV_AI_MODEL', raising=False)
+    r = client.post('/api/editorial/assist', json={'text':'Bản thảo thử nghiệm.'})
+    assert r.status_code == 503
+    assert 'Chưa cấu hình mô hình AI' in r.json()['detail']
+
+
+def test_newsroom_assist_returns_structured_plan(monkeypatch):
+    import app as app_module
+    monkeypatch.setattr(app_module, 'newsroom_assist', lambda topic, objective, context, sources: {
+        'angle':'Góc tiếp cận dựa trên tư liệu', 'pitch':'Pitch', 'key_questions':['Câu hỏi 1'],
+        'work_plan':[{'task':'Đối chiếu nguồn','priority':'cao','deliverable':'Bảng nguồn'}],
+        'source_gaps':['Thiếu số liệu gốc'], 'verification_checklist':['Kiểm tra ngày tháng'],
+        'risks':['Không suy diễn'], 'suggested_formats':['Bài phản ánh'], 'disclaimer':'Cần kiểm chứng.'})
+    r = client.post('/api/newsroom/assist', json={'topic':'Đề tài thử nghiệm','sources':['Nguồn A']})
+    assert r.status_code == 200
+    assert r.json()['work_plan'][0]['task'] == 'Đối chiếu nguồn'
+
+
+def test_editorial_assist_returns_draft_and_flags(monkeypatch):
+    import app as app_module
+    monkeypatch.setattr(app_module, 'editorial_assist', lambda text, title, level, brief: {
+        'summary':'Đã rà soát', 'revised_text':'Bản đề xuất đã rà soát.', 'findings':[], 'count':0,
+        'verification_flags':[{'quote':'số liệu','issue':'cần đối chiếu','why':'không có nguồn'}],
+        'headline_options':['Tiêu đề gợi ý'], 'structure_notes':['Mở bài cần rõ hơn'],
+        'limitations':'AI có thể sai.', 'engine':'AI test', 'level':level, 'scope_note':'Biên tập viên duyệt.'})
+    r = client.post('/api/editorial/assist', json={'text':'Bản gốc.','level':'edit'})
+    assert r.status_code == 200
+    assert r.json()['revised_text'] == 'Bản đề xuất đã rà soát.'
+    assert r.json()['verification_flags'][0]['issue'] == 'cần đối chiếu'
+
+def test_ai_rate_limit_is_applied(monkeypatch):
+    import app as app_module
+    app_module.AI_REQUESTS.clear()
+    monkeypatch.setattr(app_module, 'newsroom_assist', lambda *args: {'angle':'ok'})
+    for _ in range(app_module.AI_RATE_LIMIT):
+        r = client.post('/api/newsroom/assist', json={'topic':'Đề tài'})
+        assert r.status_code == 200
+    r = client.post('/api/newsroom/assist', json={'topic':'Đề tài'})
+    assert r.status_code == 429
+    app_module.AI_REQUESTS.clear()
